@@ -12,7 +12,9 @@ Kickoff prompt: "Read CLAUDE.md, verify status, continue from Next."
 
 Phases: understand (no code) -> discuss (no code) -> implement only when I say "go". One small step at a time.
 A clear bug report may be fixed directly.
-Git: commit after each finished step with a clear message. Tag `stage-1-complete` before starting stage 2.
+Git: commit after each finished step using Conventional Commits (feat, fix, chore, docs, test, style, refactor),
+for example "feat(api): add courses crud endpoints with validation". No step numbers in messages.
+Tag `stage-1-complete` before starting stage 2.
 Code delivery: edit files directly. Name every file touched.
 My machine: Windows, PowerShell, repo at C:\Users\gelaa\mini-course, Node v24.21.0, npm 12.2.3, .NET SDK 10.0.405, dotnet-ef 10.0.0 (global tool), SQL Server 2025 Express, instance NM\SQLEXPRESS (Windows authentication).
 What you can run: dotnet, dotnet ef, npm, ng, tests. What only I can run: anything needing my SQL Express instance,
@@ -65,9 +67,7 @@ API contract (frozen):
 
 ## 5. Status (<date>)
 
-Working end to end: nothing yet. docs/Project_Plan.md written.
-Mocked or partial: none.
-Not built: everything.
+scaffold done, nothing else yet
 
 ## 6. Next
 
