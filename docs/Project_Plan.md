@@ -42,55 +42,41 @@ Tag the repo `stage-1-complete` before starting stage 2.
 
 ### 5. Architecture
 
+```mermaid
 flowchart LR
+  subgraph Angular["Angular app :4200"]
+    P["Pages: list, form, sign in, register"] --> SV["CourseService / AuthService"]
+    SV --> I["Interceptor adds token"]
+  end
 
-&#x20; subgraph Angular["Angular app :4200"]
-
-&#x20;   P[Pages: list, form, sign in, register] --> SV[CourseService / AuthService]
-
-&#x20;   SV --> I[Interceptor adds token]
-
-&#x20; end
-
-&#x20; I -->|HTTPS JSON + bearer token| A[/api/auth<br/>Identity endpoints/]
-
-&#x20; I -->|HTTPS JSON + bearer token| C[CoursesController<br/>/api/courses]
-
-&#x20; A --> D[AppDbContext]
-
-&#x20; C --> D
-
-&#x20; D --> S[(SQL Server Express<br/>CourseCatalogDb)]
+  I -->|HTTPS JSON + bearer token| A["/api/auth<br/>Identity endpoints"]
+  I -->|HTTPS JSON + bearer token| C["CoursesController<br/>/api/courses"]
+  A --> D["AppDbContext"]
+  C --> D
+  D --> S[(SQL Server Express<br/>CourseCatalogDb)]
+```
 
 In stage 1 there is no `/api/auth`, no token, and no interceptor.
 
 ### 6. Data model (ERD)
 
+```mermaid
 erDiagram
+  ASPNETUSERS ||--o{ COURSES : owns
 
-&#x20; ASPNETUSERS ||--o{ COURSES : owns
+  ASPNETUSERS {
+    string Id PK
+    string Email
+    string PasswordHash
+  }
 
-&#x20; ASPNETUSERS {
-
-&#x20;   string Id PK
-
-&#x20;   string Email
-
-&#x20;   string PasswordHash
-
-&#x20; }
-
-&#x20; COURSES {
-
-&#x20;   int Id PK "identity"
-
-&#x20;   nvarchar_100 Title "NOT NULL, 3 to 100 chars"
-
-&#x20;   nvarchar_500 Description "NULL, max 500"
-
-&#x20;   string OwnerId FK "stage 2, NOT NULL"
-
-&#x20; }
+  COURSES {
+    int Id PK "identity"
+    nvarchar_100 Title "NOT NULL, 3 to 100 chars"
+    nvarchar_500 Description "NULL, max 500"
+    string OwnerId FK "stage 2, NOT NULL"
+  }
+```
 
 Stage 1 has only `COURSES` (without `OwnerId`). The database enforces NOT NULL and maximum lengths. The title minimum of 3 is enforced by the API and the form.
 
