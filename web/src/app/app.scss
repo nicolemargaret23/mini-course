@@ -1,0 +1,59 @@
+.hero {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-5);
+  margin-top: var(--space-4);
+  padding: var(--space-6) var(--space-5);
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, var(--color-tint-2), var(--color-tint-1));
+  box-shadow: var(--shadow-sm);
+}
+
+/* Soft glow in the corner, purely decorative */
+.hero::after {
+  content: '';
+  position: absolute;
+  top: -40%;
+  right: -8%;
+  width: 18rem;
+  height: 18rem;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 70%), transparent);
+  pointer-events: none;
+}
+
+.hero > * {
+  position: relative;
+  z-index: 1;
+}
+
+h1 {
+  font-size: var(--text-2xl);
+}
+
+.tagline {
+  margin-top: var(--space-1);
+  font-size: var(--text-lg);
+}
+
+.main {
+  padding-block: var(--space-6) var(--space-8);
+}
+
+.main:focus {
+  outline: none;
+}
+
+@media (max-width: 30rem) {
+  .hero {
+    padding: var(--space-5) var(--space-4);
+  }
+
+  .hero > button {
+    width: 100%;
+  }
+}

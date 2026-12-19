@@ -63,21 +63,40 @@ API contract (frozen):
 * Angular: AuthService (signals), interceptor, auth guard, guest guard. Tokens in localStorage (documented trade-off).
 * Sign-in and register pages: split layout, hero left (tagline, carousel dots), form right. Spec in Project_Plan.md.
   Secrets: none in the repo. Local SQL Express uses Windows auth. Never commit passwords.
-  Design: <fill in after the design system step>.
+  Design: see section 4b.
 
-## 5. Status (<date>)
+## 4b. Design
+
+Mood: blush cream page, cocoa text, one plum accent, soft rounded cards and pill buttons. Warm and calm, not corporate.
+Taken from four reference sites (feel only, nothing copied): dusty-soft palette, pill controls and big radii, Classroom-style card (tinted band, initial badge, action footer), one strong action colour.
+All tokens live in `web/src/styles.scss`. Screens and components use only these tokens and the pieces below. No raw colours, sizes or shadows.
+
+* Colours: `--color-bg` #FBF3F1, `--color-surface` #FFFFFF, `--color-text` #3B2A2A, `--color-muted` #6B5757, `--color-accent` #7B4B6E (hover #653B5A, text on it `--color-on-accent` #FFF), `--color-danger` #B3261E (hover #8F1D17, `--color-danger-soft` #FDECEB), `--color-border` #EAD9D5, `--color-border-strong` #9A8585 (inputs), `--color-focus` \= accent, card band tints `--color-tint-1..4`.
+* Fonts: `--font-display` Fraunces (headings), `--font-body` Nunito Sans. Loaded by the Google Fonts link in `web/src/index.html`; generic fallbacks only if it fails. `ng build` fetches that CSS to inline it, so a production build needs internet.
+* Type scale: `--text-sm` .875rem, `--text-base` 1rem, `--text-lg` 1.125rem, `--text-xl` 1.5rem, `--text-2xl` fluid 1.75 to 2.75rem.
+* Spacing: `--space-1..8` \= .25, .5, .75, 1, 1.5, 2, 3, 4 rem.
+* Shape and depth: `--radius-sm/md/lg/pill` \= .5, .75, 1.25rem, 999px; `--shadow-sm`, `--shadow-md`; `--container-max` 70rem.
+* Global in styles.scss: base element styles, input/textarea (use `aria-invalid="true"` and `.field-error` for errors), `.container`, `.course-grid` (auto-fill, min 17rem, one column at 360px), `.visually-hidden`, `.skip-link`.
+* Pieces (`web/src/app/ui/`): `Button` (`button[appButton]` / `a[appButton]`, `variant` primary|secondary|danger|danger-outline; `danger` is the filled confirm button for dialogs, `danger-outline` is for cards and rows), `CourseCard` (inputs title, description, tone 1..4; outputs edit, delete), `Dialog` (native `<dialog>`, `[(open)]`, `heading`, footer buttons marked `dialogAction`), `EmptyState` (heading, message, projected action), `LoadingState` (skeleton grid, `count`), `ErrorBanner` (message, `retryable`, output retry).
+* Shell: skip link, rounded hero band (app name, tagline, Add course), centred `<main>`.
+* Accessibility: all text pairs checked at 4.5:1 or better and UI borders at 3:1 by script; axe-core clean at 360px and 1440px; 44px minimum button height; focus ring on `:focus-visible`; motion respects `prefers-reduced-motion`.
+* Temporary: `/design-preview` page (fake data) and the `/` redirect to it. Delete both when the list screen is built.
+
+## 5. Status (2026-12-19)
 
 * Scaffold done (`api/CourseCatalog.Api` and `web/`).
 * `Course` model, `AppDbContext`, `InitialCreate` migration, and `CourseCatalogDb` database update completed and verified in SSMS (`dbo.Courses` schema confirmed).
-* `CoursesController`, `CourseDto`, `CourseInputDto` (title trimmed on binding), `AngularDev` CORS policy, `docs/api-tests.http` and root `README.md` written. Not built or run yet: run `dotnet build`, then the requests in `docs/api-tests.http`.
-* Next up: verify the API against SQL Express, then the design system and app shell.
+* `CoursesController`, `CourseDto`, `CourseInputDto` (title trimmed on binding), `AngularDev` CORS policy, `docs/api-tests.http` and root `README.md` written.
+* API tested by hand against SQL Express; screenshots in `docs/api-test-screenshots.md`.
+* Design tokens, app shell, UI pieces and the `/design-preview` page done (section 4b). Dev build and unit tests pass; contrast and axe checks clean; looked at 360px and 1440px. Production `ng build` not run (it needs internet for the font link).
+* Next up: Angular models, `CourseService`, error helper (no screens yet).
 
 ## 6. Next
 
 * [x] Scaffold `api/` and `web/` (Swagger UI, EF packages, `.gitignore`, README skeleton).
 * [x] `Course` model, `AppDbContext`, `InitialCreate` migration, update database.
-* [x] `CoursesController` with DTOs, validation, CORS, `docs/api-tests.http` (written; pending your build and test run).
-* [ ] Design system and app shell (attach inspiration screenshots).
+* [x] `CoursesController` with DTOs, validation, CORS, `docs/api-tests.http`.
+* [x] Design system and app shell (tokens, pieces, `/design-preview`).
 * [ ] Angular models, `CourseService`, error helper.
 * [ ] List page, add/edit form, delete dialog.
 * [ ] Tests, break-it pass, README, handoff.

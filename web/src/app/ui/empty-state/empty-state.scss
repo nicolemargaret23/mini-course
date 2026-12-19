@@ -1,0 +1,48 @@
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-7) var(--space-4);
+  border: 2px dashed var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  text-align: center;
+}
+
+.icon {
+  width: 4.5rem;
+  height: 4.5rem;
+}
+
+.disc {
+  fill: var(--color-tint-2);
+}
+
+.page {
+  fill: var(--color-surface);
+  stroke: var(--color-accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.dot {
+  fill: var(--color-accent);
+}
+
+.heading {
+  font-size: var(--text-xl);
+}
+
+.message {
+  max-width: 28rem;
+  color: var(--color-muted);
+}
+
+.action:empty {
+  display: none;
+}
+
+.action {
+  margin-top: var(--space-2);
+}
