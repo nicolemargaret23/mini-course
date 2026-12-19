@@ -67,18 +67,21 @@ API contract (frozen):
 
 ## 5. Status (<date>)
 
-scaffold done, nothing else yet
+* Scaffold done (`api/CourseCatalog.Api` and `web/`).
+* `Course` model, `AppDbContext`, `InitialCreate` migration, and `CourseCatalogDb` database update completed and verified in SSMS (`dbo.Courses` schema confirmed).
+* `CoursesController`, `CourseDto`, `CourseInputDto` (title trimmed on binding), `AngularDev` CORS policy, `docs/api-tests.http` and root `README.md` written. Not built or run yet: run `dotnet build`, then the requests in `docs/api-tests.http`.
+* Next up: verify the API against SQL Express, then the design system and app shell.
 
 ## 6. Next
 
-1. Scaffold api/ and web/ (Swagger UI, EF packages, .gitignore, README skeleton).
-2. Course model, AppDbContext, InitialCreate migration, update database.
-3. CoursesController with DTOs, validation, CORS, docs/api-tests.http.
-4. Design system and app shell (attach inspiration screenshots).
-5. Angular models, CourseService, error helper.
-6. List page, add/edit form, delete dialog.
-7. Tests, break-it pass, README, handoff.
-   Sidelined (do not start unless asked): stage 2 login, until the stage 1 checklist passes.
+* [x] Scaffold `api/` and `web/` (Swagger UI, EF packages, `.gitignore`, README skeleton).
+* [x] `Course` model, `AppDbContext`, `InitialCreate` migration, update database.
+* [x] `CoursesController` with DTOs, validation, CORS, `docs/api-tests.http` (written; pending your build and test run).
+* [ ] Design system and app shell (attach inspiration screenshots).
+* [ ] Angular models, `CourseService`, error helper.
+* [ ] List page, add/edit form, delete dialog.
+* [ ] Tests, break-it pass, README, handoff.
+* [ ] Sidelined (do not start unless asked): stage 2 login, until the stage 1 checklist passes.
 
 ## 7. Known risks and unverified items
 

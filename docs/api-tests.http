@@ -1,0 +1,79 @@
+@host = https://localhost:7100
+
+### 1. List all courses
+GET {{host}}/api/courses
+Accept: application/json
+
+### 2. Create a course (201 + Location). Later requests reuse its id.
+# @name createCourse
+POST {{host}}/api/courses
+Content-Type: application/json
+
+{
+  "title": "  Intro to Databases  ",
+  "description": "Tables, keys and basic SQL."
+}
+
+###
+@courseId = {{createCourse.response.body.$.id}}
+
+### 3. Get the course by id (200)
+GET {{host}}/api/courses/{{courseId}}
+Accept: application/json
+
+### 4. Update the course (204)
+PUT {{host}}/api/courses/{{courseId}}
+Content-Type: application/json
+
+{
+  "title": "Databases 101",
+  "description": "Updated description."
+}
+
+### 5. Delete the course (204)
+DELETE {{host}}/api/courses/{{courseId}}
+
+### ---------- Failure cases ----------
+
+### 6. Blank title, whitespace only (400)
+POST {{host}}/api/courses
+Content-Type: application/json
+
+{
+  "title": "   ",
+  "description": "Should be rejected."
+}
+
+### 7. Title with 2 characters (400)
+POST {{host}}/api/courses
+Content-Type: application/json
+
+{
+  "title": "ab",
+  "description": "Too short."
+}
+
+### 8. Title with 101 characters (400)
+POST {{host}}/api/courses
+Content-Type: application/json
+
+{
+  "title": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+  "description": "Too long."
+}
+
+### 9. GET a course that does not exist (404)
+GET {{host}}/api/courses/99999
+Accept: application/json
+
+### 10. PUT a course that does not exist (404)
+PUT {{host}}/api/courses/99999
+Content-Type: application/json
+
+{
+  "title": "Does not exist",
+  "description": "Valid body, missing id."
+}
+
+### 11. DELETE a course that does not exist (404)
+DELETE {{host}}/api/courses/99999
