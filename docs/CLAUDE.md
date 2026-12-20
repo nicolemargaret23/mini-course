@@ -83,14 +83,15 @@ All tokens live in `web/src/styles.scss`. Screens and components use only these 
 * Accessibility: all text pairs checked at 4.5:1 or better and UI borders at 3:1 by script; axe-core clean at 360px and 1440px; 44px minimum button height; focus ring on `:focus-visible`; motion respects `prefers-reduced-motion`.
 * Temporary: `/design-preview` page (fake data) and the `/` redirect to it. Delete both when the list screen is built.
 
-## 5. Status (2026-12-19)
+## 5. Status (2026-12-20)
 
 * Scaffold done (`api/CourseCatalog.Api` and `web/`).
 * `Course` model, `AppDbContext`, `InitialCreate` migration, and `CourseCatalogDb` database update completed and verified in SSMS (`dbo.Courses` schema confirmed).
 * `CoursesController`, `CourseDto`, `CourseInputDto` (title trimmed on binding), `AngularDev` CORS policy, `docs/api-tests.http` and root `README.md` written.
 * API tested by hand against SQL Express; screenshots in `docs/api-test-screenshots.md`.
 * Design tokens, app shell, UI pieces and the `/design-preview` page done (section 4b). Dev build and unit tests pass; contrast and axe checks clean; looked at 360px and 1440px. Production `ng build` not run (it needs internet for the font link).
-* Next up: Angular models, `CourseService`, error helper (no screens yet).
+* Angular data layer done: `courses/course.model.ts`, `course.service.ts` (`@Service`, base URL from `environment.apiUrl`), `api-error.ts` (`toApiError`), `provideHttpClient()` in `app.config.ts`. Specs with `HttpTestingController` pass (15 tests total). No screen calls the API yet. Not yet run against the real API.
+* Next up: list page at `/` (Step 7), then add/edit form, then delete dialog.
 
 ## 6. Next
 
@@ -98,7 +99,7 @@ All tokens live in `web/src/styles.scss`. Screens and components use only these 
 * [x] `Course` model, `AppDbContext`, `InitialCreate` migration, update database.
 * [x] `CoursesController` with DTOs, validation, CORS, `docs/api-tests.http`.
 * [x] Design system and app shell (tokens, pieces, `/design-preview`).
-* [ ] Angular models, `CourseService`, error helper.
+* [x] Angular models, `CourseService`, error helper.
 * [ ] List page, add/edit form, delete dialog.
 * [ ] Tests, break-it pass, README, handoff.
 * [ ] Sidelined (do not start unless asked): stage 2 login, until the stage 1 checklist passes.
