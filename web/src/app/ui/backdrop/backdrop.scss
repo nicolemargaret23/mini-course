@@ -1,0 +1,111 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--color-stripe-a) 0 2rem,
+    var(--color-stripe-b) 2rem 4rem
+  );
+}
+
+.cloud {
+  position: absolute;
+  left: -20rem;
+  width: 14rem;
+  height: 4rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-cloud);
+  opacity: 0.75;
+  animation: drift 90s linear infinite;
+}
+
+.cloud::before,
+.cloud::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  background: var(--color-cloud);
+}
+
+.cloud::before {
+  top: -2.2rem;
+  left: 2.2rem;
+  width: 6rem;
+  height: 6rem;
+}
+
+.cloud::after {
+  top: -1.5rem;
+  right: 2.5rem;
+  width: 4.5rem;
+  height: 4.5rem;
+}
+
+.c1 {
+  top: 16%;
+}
+
+.c2 {
+  top: 52%;
+  scale: 0.8;
+  animation-duration: 120s;
+  animation-delay: -40s;
+}
+
+.c3 {
+  top: 82%;
+  scale: 1.2;
+  animation-duration: 150s;
+  animation-delay: -90s;
+}
+
+.sparkle {
+  position: absolute;
+  opacity: 0.75;
+  animation: twinkle 3.6s ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+.sparkle[data-tone='1'] {
+  fill: var(--color-sparkle-1);
+}
+
+.sparkle[data-tone='2'] {
+  fill: var(--color-sparkle-2);
+}
+
+.sparkle[data-tone='3'] {
+  fill: var(--color-sparkle-3);
+}
+
+@keyframes drift {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(calc(100vw + 40rem));
+  }
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.7) rotate(0deg);
+  }
+
+  50% {
+    opacity: 0.9;
+    transform: scale(1.15) rotate(20deg);
+  }
+}
+
+@media (max-width: 30rem) {
+  .sparkle:nth-of-type(n + 6) {
+    display: none;
+  }
+}

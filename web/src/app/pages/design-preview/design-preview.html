@@ -10,6 +10,7 @@
         [title]="course.title"
         [description]="course.description"
         [tone]="i + 1"
+        [style.--i]="i"
         (delete)="askDelete(course)"
       />
     }
@@ -24,6 +25,23 @@
     <button appButton variant="danger" type="button">Danger</button>
     <button appButton variant="danger-outline" type="button">Danger outline</button>
     <button appButton type="button" disabled>Disabled</button>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="h-toasts">
+  <h2 id="h-toasts">Toasts</h2>
+  <div class="row">
+    <button appButton variant="secondary" type="button" (click)="toasts.show('Course added')">
+      Success toast
+    </button>
+    <button
+      appButton
+      variant="danger-outline"
+      type="button"
+      (click)="toasts.show('That course no longer exists.', 'error')"
+    >
+      Error toast
+    </button>
   </div>
 </section>
 

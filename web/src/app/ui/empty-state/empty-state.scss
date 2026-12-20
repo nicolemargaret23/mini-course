@@ -13,6 +13,13 @@
 .icon {
   width: 4.5rem;
   height: 4.5rem;
+  animation: float 3.2s ease-in-out infinite;
+}
+
+@keyframes float {
+  50% {
+    transform: translateY(-0.5rem) rotate(-4deg);
+  }
 }
 
 .disc {

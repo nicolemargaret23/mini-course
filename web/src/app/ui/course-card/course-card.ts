@@ -40,7 +40,6 @@ import { Button } from '../button/button';
     </article>
   `,
   styleUrl: './course-card.scss',
-  host: { style: 'display: block' },
 })
 export class CourseCard {
   readonly title = input.required<string>();

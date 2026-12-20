@@ -1,10 +1,11 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { Button } from '../../ui/button/button';
 import { CourseCard } from '../../ui/course-card/course-card';
 import { Dialog } from '../../ui/dialog/dialog';
 import { EmptyState } from '../../ui/empty-state/empty-state';
 import { ErrorBanner } from '../../ui/error-banner/error-banner';
 import { LoadingState } from '../../ui/loading-state/loading-state';
+import { ToastService } from '../../ui/toast/toast.service';
 
 interface FakeCourse {
   id: number;
@@ -50,6 +51,7 @@ export class DesignPreview {
     },
   ];
 
+  protected readonly toasts = inject(ToastService);
   protected readonly deleteOpen = signal(false);
   protected readonly pendingDelete = signal<FakeCourse | null>(null);
 

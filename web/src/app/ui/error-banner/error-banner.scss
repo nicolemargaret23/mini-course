@@ -8,6 +8,14 @@
   border-radius: var(--radius-md);
   background: var(--color-danger-soft);
   color: var(--color-text);
+  animation: pop-in var(--duration-slow) var(--ease-spring);
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem) scale(0.97);
+  }
 }
 
 .icon {

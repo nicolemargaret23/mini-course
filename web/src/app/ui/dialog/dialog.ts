@@ -1,4 +1,4 @@
-import { Component, effect, ElementRef, model, input, viewChild } from '@angular/core';
+import { Component, effect, ElementRef, input, model, viewChild } from '@angular/core';
 
 let nextId = 0;
 
@@ -6,6 +6,7 @@ let nextId = 0;
  * Modal dialog on the native <dialog> element: focus trap, Esc to close and
  * focus return come from the browser. Put buttons in the footer with the
  * `dialogAction` attribute: `<button appButton dialogAction>`.
+ * Set `[dismissible]="false"` while a request runs so Esc and the backdrop do nothing.
  */
 @Component({
   selector: 'app-dialog',
@@ -14,6 +15,7 @@ let nextId = 0;
       #dialog
       class="dialog"
       [attr.aria-labelledby]="titleId"
+      (cancel)="onCancel($event)"
       (close)="open.set(false)"
       (click)="onClick($event)"
     >
@@ -29,6 +31,7 @@ let nextId = 0;
 export class Dialog {
   readonly open = model(false);
   readonly heading = input.required<string>();
+  readonly dismissible = input(true);
 
   protected readonly titleId = `app-dialog-title-${nextId++}`;
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
@@ -44,8 +47,12 @@ export class Dialog {
     });
   }
 
+  protected onCancel(event: Event): void {
+    if (!this.dismissible()) event.preventDefault();
+  }
+
   /** A click on the backdrop lands on the <dialog> itself, not on the panel. */
   protected onClick(event: MouseEvent): void {
-    if (event.target === this.dialog().nativeElement) this.open.set(false);
+    if (this.dismissible() && event.target === this.dialog().nativeElement) this.open.set(false);
   }
 }
