@@ -36,6 +36,9 @@ const MESSAGES: Record<FieldName, Record<string, string>> = {
 
 const DESCRIPTION_MAX = 500;
 
+/** Ids are SQL Server int, so anything bigger can never exist. */
+const MAX_ID = 2_147_483_647;
+
 /** One form for /courses/new and /courses/:id/edit. */
 @Component({
   selector: 'app-course-form-page',
@@ -97,7 +100,7 @@ export class CourseFormPage {
 
   protected load(): void {
     if (!this.editing) return;
-    if (this.id === null || !Number.isInteger(this.id) || this.id < 1) {
+    if (this.id === null || !Number.isInteger(this.id) || this.id < 1 || this.id > MAX_ID) {
       this.loading.set(false);
       this.loadError.set({
         message: toApiError(new HttpErrorResponse({ status: 404 })).message,

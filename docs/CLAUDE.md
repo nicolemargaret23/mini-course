@@ -29,7 +29,7 @@ Mini Course Catalog for a course exercise. Users list, search, sort, add, edit a
 Three stages, in this order:
 
 * Stage 1: full CRUD plus a real app where every visible button works against the API: search, sort, toasts, clickable cards with a detail page.
-  No login. Must pass the stage 1 checklist (section 8). The design preview page is removed at the end of stage 1.
+  No login. Must pass the stage 1 checklist (section 8). The design preview page is already removed.
 * Stage 1b: starts only after the stage 1 checklist passes and the tag `stage-1-complete` exists. Each course gets a banner (a colour or an uploaded photo).
 * Stage 2: login (register, sign in, sign out). Courses are private per user. Stays last.
   Plan: docs/Project_Plan.md
@@ -67,8 +67,8 @@ Angular, stage 1:
 * Toasts: every success and every error uses the existing ToastService. Success wording is fixed and identical everywhere: "Course added", "Changes saved", "Course deleted".
   Error toasts show the message from api-error.ts. Field errors on a form also stay under their inputs.
 * Errors shown: field messages under inputs; 404 "That course no longer exists."; network "Cannot reach the server. Is the API running?"
-* Every visible button must work. `/design-preview` stays reachable until the last step of stage 1, then the page, its route and the Toast demo buttons are deleted.
-  The `/` route belongs to the list page from the moment it ships; there is no redirect to the preview.
+* Every visible button must work. `/design-preview` is gone (page, route and Toast demo buttons deleted, 2026-12-20). The `/` route belongs to the list page.
+* Route ids: an id that is not an integer from 1 to 2147483647 (SQL int) counts as "not found" on the detail and edit pages, with no API call.
 
 Stage 1b decisions (additive; the stage 1 endpoints keep working unchanged):
 
@@ -119,9 +119,9 @@ All tokens live in `web/src/styles.scss`. Screens and components use only these 
 * Pieces (`web/src/app/ui/`): `Button` (`button[appButton]` / `a[appButton]`, `variant` primary|secondary|danger|danger-outline; `danger` is the filled confirm button for dialogs, `danger-outline` is for cards and rows), `CourseCard` (inputs title, description, tone 1..4; outputs edit, delete), `Dialog` (native `<dialog>`, `[(open)]`, `heading`, footer buttons marked `dialogAction`), `EmptyState` (heading, message, projected action), `LoadingState` (skeleton grid, `count`), `ErrorBanner` (message, `retryable`, output retry), `Backdrop` (fixed bath-tile background, bubbles, glints, aria-hidden; used once in the shell), `Toasts` + `ToastService` (`show(message, 'success'|'error')`, polite live region, auto-dismiss). `Dialog` also has `dismissible` (false blocks Esc and backdrop click while a request runs). Cards take `[style.--i]` for the staggered entrance.
 * Shell: skip link, rounded hero band (app name, tagline, Add course), centred `<main>`.
 * Accessibility: all text pairs checked at 4.5:1 or better and UI borders at 3:1 by script; axe-core clean at 360px and 1440px; 44px minimum button height; focus ring on `:focus-visible`; motion respects `prefers-reduced-motion`.
-* Temporary: `/design-preview` page (fake data). Delete it, its route and the Toast demo buttons in the last step of stage 1 (the `/` redirect to it goes as soon as the list page ships).
+* The temporary `/design-preview` page is deleted. The `ui/` pieces stay.
 
-## 5. Status (2026-12-20, scope changed)
+## 5. Status (2026-12-20)
 
 * Scaffold done (`api/CourseCatalog.Api` and `web/`).
 * `Course` model, `AppDbContext`, `InitialCreate` migration, and `CourseCatalogDb` database update completed and verified in SSMS (`dbo.Courses` schema confirmed).
@@ -134,7 +134,10 @@ All tokens live in `web/src/styles.scss`. Screens and components use only these 
 * Add/edit form done: `courses/course-form-page.*` for `/courses/new` and `/courses/:id/edit` (reactive form, trimmed validators in `course-form.validators.ts` matching the API, messages after touch or submit, server 400 field errors under the field, Save disabled while saving, toasts "Course added" and "Changes saved", 404 shows "That course no longer exists." with a Back link). 52 unit tests pass; browser check against a mocked API at 360px and 1440px (axe clean). Not yet run against the real API.
 * Delete done on the list page: Delete on a card opens the `Dialog` ("Delete <title>?" and "This cannot be undone."), Cancel and Delete are disabled while the request runs, success removes the card (exit animation, focus moves to the page heading) and toasts "Course deleted", 404 removes the card and shows the error toast "That course no longer exists.", network or server error keeps the card, closes the dialog and shows an error toast. A failure shows a banner or a toast, never both (list load error, form load error and form 404 are banner only). Backdrop changed from candy stripes to bath tiles. 64 unit tests pass; checked in a browser against a mocked API. Not yet run against the real API.
 * Detail page done: `courses/course-detail-page.*` at `/courses/:id` (replaces `PlaceholderPage`, which is deleted). Banner band in the same tone as the card, badge, full title, full description with line breaks kept (`white-space: pre-line`, muted italic "No description" when empty), Edit to `/courses/:id/edit`, Delete with the same `Dialog` (success: toast "Course deleted" and back to `/`; 404: error toast and back to `/`; network or server error: stay, close dialog, error toast), Back to courses link. Loading state; 404 or a non-numeric id shows "That course no longer exists." with Back to courses; network error shows `ErrorBanner` with Retry. Load failures are banner only, no toast. 77 unit tests pass; checked in a browser against a mocked API at 1200px. Not yet run against the real API.
-* Next up: remove `/design-preview` (page, route, Toast demo buttons) and check that every visible button works.
+* Step 11 (test stage 1) done on the code side: added specs for `filterCourses`, `sortCourses` (special characters, ties, empty list, accents), the title and description rules (2, 3, 100, 101, 500, 501 and 10,000 characters), `toApiError` (string fields, null body, other statuses) and `CourseService` (404, 400 and network errors reach the caller). `ng test` passes: 103 tests (tested). `ng build --configuration development` compiles (built). API: all 11 cases passed when you ran `docs/api-tests.http` by hand (`docs/api-test-screenshots.md`); not re-run in this step because the API did not change. Results are in `docs/Test_Matrix.md`; the browser columns are still blank for you to fill in.
+* Step 12 (break-it pass and clean up): found and fixed one break by reading the code: `/courses/99999999999999999999` and its `/edit` twin called the API with a number too big for `int` and showed a raw validation message. Now they show "That course no longer exists." with no API call (guard in `course-detail-page.ts` and `course-form-page.ts`, specs in both). Everything else in the break-it list is covered by code that already guards it (see `docs/Test_Matrix.md` section 4). Removed `/design-preview`: `web/src/app/pages/`, its route in `app.routes.ts`, and the Toast demo buttons that lived on that page. README rewritten (prerequisites, create the database, run the API, run Angular, run tests). Not done: walking every button in a browser, stopping the API mid-use, 360px and keyboard passes. Those need your machine.
+* Production `ng build` not run (needs internet for the font link).
+* Next up: you walk the button inventory in `docs/Test_Matrix.md` section 3 against the real API (the Angular app has only been tested with a mocked API so far), then fix anything that fails. After that, commit and tag `stage-1-complete`.
 
 ## 6. Next
 
@@ -148,8 +151,10 @@ All tokens live in `web/src/styles.scss`. Screens and components use only these 
   * [x] Add and edit form (`/courses/new`, `/courses/:id/edit`) with toasts
   * [x] Delete confirm dialog with toast, on the list
   * [x] Detail page `/courses/:id` with Edit and Delete
-  * [ ] Remove `/design-preview`; check that every visible button works
+  * [x] Remove `/design-preview`
+  * [ ] Check that every visible button works in a browser against the real API (you). API tests already pass.
   * [ ] Stage 1 checklist passes, README and handoff updated, tag `stage-1-complete`
+* [ ] Proposed, not decided: course workspace on the detail page (idea from the Iskolar Archive reference: post announcements, upload files, organise them under topics, like a Classroom page). Needs a discussion first: it adds new tables, endpoints and upload rules, so it is a stage of its own. Default if you agree: after stage 1b and before stage 2.
 * [ ] Stage 1b (banners): migration, upload and delete endpoints, form swatches and photo picker, banner on cards and detail, checklist, tag `stage-1b-complete`
 * [ ] Stage 2 login, last, only after the stage 1b checklist passes.
 
@@ -161,6 +166,7 @@ All tokens live in `web/src/styles.scss`. Screens and components use only these 
 * Stages 1b and 2 widen the exercise scope. The stage 1 tag is the safe submission.
 * Stage 1b writes files to disk. Uploaded files are untrusted input: the signature check, size limit, GUID names and no SVG are what make it safe. Not verifiable until the API runs on your machine.
 * Stage 1 test rows have no owner and must be deleted before the stage 2 migration.
+* The Angular app is not verified against the real API in a browser yet. The API itself passed its manual tests; every green Angular result is from unit tests with a mocked API.
 * Toast wording is fixed: "Course added", "Changes saved", "Course deleted". Do not invent variants.
 
 ## 8. Acceptance checklist

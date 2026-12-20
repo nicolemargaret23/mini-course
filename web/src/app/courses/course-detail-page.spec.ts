@@ -153,6 +153,17 @@ describe('CourseDetailPage', () => {
     expect(el.textContent).toContain('That course no longer exists.');
   });
 
+  // One test per id: the router reuses the component when only the id changes,
+  // so a loop inside one test would only check the first id.
+  for (const id of ['0', '-3', '1.5', '99999999999999999999']) {
+    it(`treats id "${id}" as not found without calling the API`, async () => {
+      await open(id);
+      expect(el.textContent).toContain('That course no longer exists.');
+      expect(el.querySelector('app-error-banner button')).toBeNull();
+      http.verify();
+    });
+  }
+
   it('shows an error banner with Retry on a network error, and Retry loads the course', async () => {
     await open('7', (req) => req.error(new ProgressEvent('error'), { status: 0 }));
 

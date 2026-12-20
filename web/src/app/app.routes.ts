@@ -23,10 +23,4 @@ export const routes: Routes = [
     title: 'Edit course',
     loadComponent: () => import('./courses/course-form-page').then((m) => m.CourseFormPage),
   },
-  // Temporary: removed in the last step of stage 1.
-  {
-    path: 'design-preview',
-    loadComponent: () =>
-      import('./pages/design-preview/design-preview').then((m) => m.DesignPreview),
-  },
 ];

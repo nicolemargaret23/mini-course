@@ -166,7 +166,7 @@ Stage 1:
 * [ ] /courses/new opens the form (not captured by /courses/:id); /courses/:id/edit prefilled
 * [ ] Every visible button on every page works against the API
 * [ ] API stopped: banner with Retry; Retry recovers once the API is back
-* [ ] `/design-preview` is removed
+* [x] `/design-preview` is removed
 * [ ] axe clean at 360px and 1440px; every control reachable by keyboard
 * [ ] Tag `stage-1-complete` created
 

@@ -1,0 +1,202 @@
+## Course Catalog: Project Plan (`docs/Project_Plan.md`)
+
+### 1. What and why
+
+A mini Course Catalog where users list, search, sort, add, edit, and delete courses and open a detail page for each. It exercises a full vertical slice: SQL Server table, EF Core migration, REST API, and an Angular client that stays in sync with the API. Stage 1b adds a banner (colour or uploaded photo) to each course. Stage 2 adds sign-in so each user sees only their own courses, and the same list is available on any device.
+
+### 2. Scope
+
+| In scope | Out of scope |
+| --- | --- |
+| Course model: Id, Title, Description (+ BannerColor, BannerImagePath in stage 1b, OwnerId in stage 2) | Roles, admin screens |
+| Five endpoints under /api/courses (+ two banner endpoints in stage 1b) | Pagination, server-side search or sorting |
+| EF Core code-first migrations on SQL Server Express | Categories, prices, enrolment, image editing or cropping |
+| Angular list with search and sort, detail page, add/edit form, delete with confirm, toast messages | Deployment, Docker, CI |
+| Server and client validation | Email confirmation, password reset, social login |
+| Stage 1b: banner colour and photo upload (PNG, JPEG, WebP, up to 2 MB) | Cloud or CDN file storage |
+| Stage 2: register, sign in, sign out, private courses per user | Concurrency control (last write wins) |
+| Handling of validation, not-found, network, upload and session errors | Production logging and monitoring |
+
+### 3. Stages
+
+| Stage | Result | Done when |
+| --- | --- | --- |
+| 1 | Full CRUD as a real app: search, sort, toasts, clickable cards with a detail page, every visible button works against the API, design preview page removed. No login | The stage 1 items in section 9 pass |
+| 1b | Banner per course: colour swatch or uploaded photo | The stage 1b items in section 9 pass. Starts only after stage 1 passes and the tag `stage-1-complete` exists |
+| 2 | Login, OwnerId on courses, split-screen sign-in page. Stays last | The stage 2 items in section 9 pass |
+
+Tag the repo `stage-1-complete` before starting stage 1b, and `stage-1b-complete` before starting stage 2.
+
+### 4. Stack
+
+| Layer              | Choice                                                                      | Reason                                                      |
+| ------------------ | --------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| API                | ASP.NET Core Web API with controllers (current .NET LTS, version to verify) | Required; controllers map cleanly to the five endpoints     |
+| Data access        | EF Core, SqlServer provider                                                 | Required; migrations give a repeatable schema               |
+| Database           | SQL Server Express                                                          | Required; free and local                                    |
+| API docs           | Swagger UI                                                                  | Required for testing the endpoints                          |
+| Auth (stage 2)     | ASP.NET Core Identity built-in API endpoints, bearer tokens                 | Less code and fewer security mistakes than hand-rolled JWTs |
+| Client             | Angular, standalone components, reactive forms, SCSS                        | Required; reactive forms mirror the server rules            |
+| Client data access | CourseService over HttpClient; AuthService and an interceptor in stage 2    | Screens never call HTTP directly                            |
+| Client routing and messages | Angular Router; the existing ToastService | One route table; one place for success and error messages |
+| Banner files (stage 1b) | IFormFile upload, files on disk in api/CourseCatalog.Api/uploads/banners, static files served from /uploads | Simple and local; the database stores only the file name |
+| Wire format        | DTOs, not the EF entity                                                     | Stops over-posting and keeps the contract stable            |
+| Errors             | ProblemDetails                                                              | One error shape the form can read                           |
+| CORS               | Only http://localhost:4200, Authorization header allowed in stage 2         | Narrowest rule that works                                   |
+
+### 5. Architecture
+
+```mermaid
+flowchart LR
+  subgraph Angular["Angular app :4200"]
+    P["Pages: list, detail, form, sign in, register"] --> SV["CourseService / AuthService"]
+    SV --> I["Interceptor adds token"]
+  end
+
+  I -->|HTTPS JSON + bearer token| A["/api/auth<br/>Identity endpoints"]
+  I -->|HTTPS JSON + bearer token| C["CoursesController<br/>/api/courses"]
+  C -->|stage 1b| U["uploads/banners<br/>files on disk, served from /uploads"]
+  A --> D["AppDbContext"]
+  C --> D
+  D --> S[(SQL Server Express<br/>CourseCatalogDb)]
+```
+
+In stage 1 there is no `/api/auth`, no token, and no interceptor. The uploads folder arrives in stage 1b.
+
+### 6. Data model (ERD)
+
+```mermaid
+erDiagram
+  ASPNETUSERS ||--o{ COURSES : owns
+
+  ASPNETUSERS {
+    string Id PK
+    string Email
+    string PasswordHash
+  }
+
+  COURSES {
+    int Id PK "identity"
+    nvarchar_100 Title "NOT NULL, 3 to 100 chars"
+    nvarchar_500 Description "NULL, max 500"
+    nvarchar_20 BannerColor "stage 1b, NULL, one of six names"
+    nvarchar_100 BannerImagePath "stage 1b, NULL, GUID file name only"
+    string OwnerId FK "stage 2, NOT NULL"
+  }
+```
+
+Stage 1 has only `Id`, `Title` and `Description`. Stage 1b adds the two banner columns through a new migration; existing rows get NULL. Stage 2 adds `OwnerId`. The database enforces NOT NULL and maximum lengths. The title minimum of 3 and the six colour names are enforced by the API (and the form).
+
+### 7. API contract
+
+Stage 1 DTOs: `CourseDto { id, title, description }`, `CourseInputDto { title, description }`. `OwnerId` never appears in a DTO.
+
+| Method and route | Body | Success | Errors |
+| --- | --- | --- | --- |
+| GET /api/courses | none | 200, array of CourseDto | 401 (stage 2) |
+| GET /api/courses/{id} | none | 200, CourseDto | 404, 401 |
+| POST /api/courses | CourseInputDto | 201 + Location, CourseDto | 400, 401 |
+| PUT /api/courses/{id} | CourseInputDto | 204 | 400, 404, 401 |
+| DELETE /api/courses/{id} | none | 204 | 404, 401 |
+
+Validation: title is trimmed, then required, 3 to 100 characters. Description is optional, maximum 500.
+
+Stage 1b additions (the five routes above keep working; the new fields are additive):
+
+* `CourseDto` gains `bannerColor` and `bannerImageUrl` (both nullable). `CourseInputDto` gains `bannerColor`. `BannerImagePath` is stored but never sent.
+* `bannerColor` must be null or one of: lilac, blush, sage, sand, sky, butter. Anything else returns 400. PUT is a full replace, so leaving `bannerColor` out sets it to null.
+
+| Method and route | Body | Success | Errors |
+| --- | --- | --- | --- |
+| PUT /api/courses/{id}/banner | multipart, field `file` | 200, CourseDto | 400, 404 |
+| DELETE /api/courses/{id}/banner | none | 204 | 404 |
+
+Upload rules:
+
+* PNG, JPEG or WebP only, no SVG, at most 2 MB.
+* The extension (.png, .jpg, .jpeg, .webp) and the file signature (magic bytes) must both be allowed and must agree. The client's file name and content type are never trusted.
+* The file is saved as a random GUID name in `api/CourseCatalog.Api/uploads/banners` (gitignored). The saved extension comes from the detected type.
+* Files are served read-only from `/uploads`, without directory listing.
+* The old file is deleted when a banner is replaced or removed, and when the course is deleted. Order on replace: write the new file, update the row, delete the old file; if the database step fails, delete the new file.
+* A course with a photo and a colour shows the photo; the colour is the fallback.
+
+Stage 2 additions: POST `/api/auth/register` (200 or 400), POST `/api/auth/login` (200 with tokens or 401), POST `/api/auth/refresh`. Courses are filtered by the caller, and another user's course id returns 404.
+
+### 8. Screens and error states
+
+| Screen | Route | Behaviour |
+| --- | --- | --- |
+| Course list | / | Card grid; search box (title and description); sort dropdown (Date added newest first by Id, A to Z, Z to A); Add button; whole card opens the detail page; Edit and Delete per card; loading, empty, error and no-match states |
+| Add course | /courses/new | Title and description (stage 1b: banner colour and photo), Save disabled while saving. Listed before `courses/:id` in the route table |
+| Course detail | /courses/:id | Full title and description (stage 1b: banner), Edit, Delete with confirm, Back link; friendly message if the course no longer exists |
+| Edit course | /courses/:id/edit | Prefilled form; friendly message if the course no longer exists |
+| Delete | dialog on the list and on the detail page | Confirm text with the title; the card disappears without a reload; from the detail page the user returns to the list |
+| Sign in, Register (stage 2) | /login, /register | Split layout: hero with tagline and carousel dots on the left, form on the right |
+
+Toasts (existing ToastService). Every success and every error shows one. Success wording is fixed and identical everywhere: "Course added", "Changes saved", "Course deleted". Error toasts show the message from `api-error.ts`. Field errors stay under their inputs as well. In stage 1b, saving or removing a banner uses "Changes saved".
+
+| Error state | Where | Result |
+| --- | --- | --- |
+| Blank, whitespace-only or under-3-character title; title over 100; description over 500 | Form and API | Field message; API returns 400 |
+| Course id not found | API | 404 ProblemDetails |
+| Edit or detail URL for a deleted course | Angular | "That course no longer exists" with a Back link |
+| API stopped | Angular | Banner with Retry, and an error toast |
+| Double click on Save or Delete | Angular | Buttons disabled while running |
+| Search with no matches | Angular, list | Not an error: "No courses match "<text>"" with a Clear search button; the course count is announced to screen readers |
+| Photo over 2 MB (stage 1b) | Angular before upload, and API | Field message under the photo picker: "Photo must be 2 MB or smaller."; nothing is uploaded; API returns 400 |
+| Wrong file type (stage 1b) | Angular before upload, and API | Field message: "Use a PNG, JPEG or WebP image."; API returns 400 for a disallowed extension or a signature that does not match |
+| Photo upload fails after the course was saved (stage 1b) | Angular | The course is kept. Error toast: "Course saved, but the photo could not be uploaded. Try again." The user lands on that course's edit page to retry |
+| Wrong password, email already used, weak password (stage 2) | Sign-in, Register | Friendly message from the server |
+| Expired session, missing token (stage 2) | Angular, API | 401, user sent to sign in |
+
+### 9. Acceptance checklist
+
+Stage 1:
+
+* [ ] API starts without errors
+* [ ] The EF migration creates the `Courses` table
+* [ ] All five endpoints work in Swagger or an HTTP client
+* [ ] Angular loads the course list from the API
+* [ ] Create, edit and delete update the screen without a manual refresh
+* [ ] Validation blocks a blank or too-short title
+* [ ] Search filters by title or description as you type; no matches shows the no-match state with Clear search
+* [ ] Sort dropdown offers Date added (newest first, by Id), A to Z, Z to A
+* [ ] Toasts read "Course added", "Changes saved", "Course deleted"; every failure shows an error toast
+* [ ] Clicking a card opens /courses/:id; Edit and Delete on the card do not open it
+* [ ] /courses/new opens the form (not captured by /courses/:id); /courses/:id/edit prefilled
+* [ ] Every visible button on every page works against the API
+* [ ] API stopped: banner with Retry; Retry recovers once the API is back
+* [x] `/design-preview` is removed
+* [ ] axe clean at 360px and 1440px; every control reachable by keyboard
+* [ ] Tag `stage-1-complete` created
+
+Stage 1b (starts only after the stage 1 items pass and the tag exists):
+
+* [ ] New migration adds `BannerColor` and `BannerImagePath`; existing rows are unaffected
+* [ ] PUT banner accepts PNG, JPEG, WebP up to 2 MB and returns 200 with `bannerImageUrl`
+* [ ] Rejected with 400: over 2 MB, an SVG, a disallowed extension, a text file renamed to .png (signature mismatch); unknown id returns 404
+* [ ] The file is saved under a GUID name in `uploads/banners`, and that folder is not in git
+* [ ] Replacing or removing a banner, and deleting the course, removes the old file from disk
+* [ ] DELETE banner returns 204 or 404
+* [ ] `bannerColor` outside the six names returns 400
+* [ ] Form has swatches, a photo picker, remove and a live preview; cards and the detail page show the banner
+* [ ] The four new error states behave as in section 8
+* [ ] Tag `stage-1b-complete` created
+
+Stage 2:
+
+* [ ] Register and sign in work
+* [ ] Each user sees only their own courses
+* [ ] `/api/courses` without a token returns 401
+* [ ] Another user's course id returns 404
+
+### 10. Risks and open questions
+
+* The title minimum of 3 and the description limit of 500 are assumptions. Confirm them with your instructor.
+* Exact .NET and Angular versions, and whether the .NET template includes Swagger UI, must be verified against the official docs in the scaffold step.
+* The SQL Express instance name (commonly `.\SQLEXPRESS`) must be confirmed on your machine.
+* Stages 1b and 2 change the exercise scope. Check that your instructor accepts banners and login, and keep the stage 1 tag for submission if not.
+* Stage 1b accepts files from users. The signature check, 2 MB limit, GUID names and no SVG must be tested by hand with bad files; none of it can be verified without running the API.
+* Banners are served from `/uploads` by unguessable file name, without a token. Decide in stage 2 whether that is acceptable or whether they need to be served through an authorised endpoint.
+* Uploaded files live on the local disk and are not in the database or in git. Back them up or lose them with the machine.
+* Stage 1 test rows have no owner, so they must be deleted before the stage 2 migration.

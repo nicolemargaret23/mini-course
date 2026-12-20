@@ -48,4 +48,30 @@ describe('toApiError', () => {
       fieldErrors: {},
     });
   });
+
+  it('400 with a plain string for a field takes that string', () => {
+    const result = toApiError(fail(400, { errors: { Title: 'Title is required.' } }));
+    expect(result.fieldErrors).toEqual({ title: 'Title is required.' });
+    expect(result.message).toBe('Title is required.');
+  });
+
+  it('400 with a null body or empty field lists falls back to the generic message', () => {
+    for (const body of [null, undefined, { errors: {} }, { errors: { Title: [] } }, { errors: 5 }]) {
+      expect(toApiError(fail(400, body))).toEqual({
+        message: 'Something went wrong. Please try again.',
+        fieldErrors: {},
+      });
+    }
+  });
+
+  it('keeps only the first message per field and ignores non-string items', () => {
+    const result = toApiError(fail(400, { errors: { Title: [42, 'later'], Description: ['ok'] } }));
+    expect(result.fieldErrors).toEqual({ description: 'ok' });
+  });
+
+  it('other statuses (401, 403, 409, 502, 503) get the generic message', () => {
+    for (const status of [401, 403, 409, 502, 503]) {
+      expect(toApiError(fail(status)).message).toBe('Something went wrong. Please try again.');
+    }
+  });
 });

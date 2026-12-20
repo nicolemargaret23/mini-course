@@ -60,4 +60,32 @@ describe('CourseService', () => {
     expect(req.request.method).toBe('DELETE');
     req.flush(null, { status: 204, statusText: 'No Content' });
   });
+
+  it('passes a 404 from get() through to the caller', () => {
+    let status: number | undefined;
+    service.get(99999).subscribe({ error: (e) => (status = e.status) });
+    http.expectOne(`${base}/99999`).flush(null, { status: 404, statusText: 'Not Found' });
+    expect(status).toBe(404);
+  });
+
+  it('passes a 400 body from create() through to the caller', () => {
+    let body: unknown;
+    service.create({ title: 'ab', description: null }).subscribe({ error: (e) => (body = e.error) });
+    const problem = { errors: { Title: ['Title must be at least 3 characters.'] } };
+    http.expectOne(base).flush(problem, { status: 400, statusText: 'Bad Request' });
+    expect(body).toEqual(problem);
+  });
+
+  it('reports a network failure as status 0', () => {
+    let status: number | undefined;
+    service.list().subscribe({ error: (e) => (status = e.status) });
+    http.expectOne(base).error(new ProgressEvent('error'), { status: 0 });
+    expect(status).toBe(0);
+  });
+
+  it('sends exactly one request per call and nothing extra', () => {
+    service.delete(4).subscribe();
+    http.expectOne(`${base}/4`).flush(null, { status: 204, statusText: 'No Content' });
+    http.verify();
+  });
 });

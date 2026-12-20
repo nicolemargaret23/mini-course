@@ -12,6 +12,9 @@ import { toApiError } from './api-error';
 import { Course } from './course.model';
 import { CourseService } from './course.service';
 
+/** Ids are SQL Server int, so anything bigger can never exist. */
+const MAX_ID = 2_147_483_647;
+
 /** One course in full, at /courses/:id. */
 @Component({
   selector: 'app-course-detail-page',
@@ -44,7 +47,7 @@ export class CourseDetailPage {
   }
 
   protected load(): void {
-    if (!Number.isInteger(this.id) || this.id < 1) {
+    if (!Number.isInteger(this.id) || this.id < 1 || this.id > MAX_ID) {
       this.loading.set(false);
       this.problem.set({
         message: toApiError(new HttpErrorResponse({ status: 404 })).message,

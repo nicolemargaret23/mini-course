@@ -252,5 +252,11 @@ describe('CourseFormPage', () => {
       await open('/courses/abc/edit');
       expect(el.textContent).toContain('That course no longer exists.');
     });
+
+    it('treats an id above the int range as not found without calling the API', async () => {
+      await open('/courses/99999999999999999999/edit');
+      expect(el.textContent).toContain('That course no longer exists.');
+      http.verify();
+    });
   });
 });

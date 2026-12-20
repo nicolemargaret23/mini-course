@@ -1,6 +1,6 @@
 # API Test Screenshots
 
-Manual tests of the Courses API at `https://localhost:7100`. The requests are in [`api-tests.http`](https://claude.ai/chat/api-tests.http). Each screenshot below shows the request, the status code and the response.
+Manual tests of the Courses API at `https://localhost:7100`. The requests are in [`api-tests.http`](api-tests.http). Each screenshot below shows the request, the status code and the response.
 
 ## Success cases
 
