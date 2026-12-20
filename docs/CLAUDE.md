@@ -14,8 +14,18 @@ Phases: understand (no code) -> discuss (no code) -> implement only when I say "
 A clear bug report may be fixed directly.
 Git: commit after each finished step using Conventional Commits (feat, fix, chore, docs, test, style, refactor),
 for example "feat(api): add courses crud endpoints with validation". No step numbers in messages.
-Tag `stage-1-complete` before starting stage 1b, and `stage-1b-complete` before starting stage 2.
+Tag `stage-1-complete` before starting stage 1b, `stage-1b-complete` before starting stage 1c, and `stage-1c-complete` before starting stage 2.
 Code delivery: edit files directly. Name every file touched.
+Delivery format, every step, no exceptions:
+
+1. Update this file (Status, Next, Known risks). Tick what is done and say whether each thing was tested, built or not run.
+2. Give me ONE zip named `stepNN-short-name.zip` (for example `step14-workspace-data.zip`) with only the files you added or changed, paths relative to the repo root (`web/...`, `api/...`, `docs/...`), including `docs/CLAUDE.md`.
+   Never put `node_modules`, `bin`, `obj`, `.angular`, `dist`, `uploads` or any secret in the zip.
+3. Reply with a short summary, then PowerShell blocks in this order, all from the repo root `C:\Users\gelaa\mini-course`:
+   (a) Apply: `Expand-Archive "$HOME\Downloads\<zip name>" -DestinationPath . -Force`, then one `Remove-Item <path>` line for every file the step deleted (write "no files deleted" if none).
+   (b) Check: for web changes `cd web`, `npm test -- --watch=false`, `npm run build`, `npm start`. For api changes `cd api\CourseCatalog.Api`, `dotnet build`, any `dotnet ef` commands the step needs, `dotnet run --launch-profile https`. Docs-only steps need no check.
+   (c) Commit: `cd` back to the repo root, `git add .`, `git status`, `git commit -m "<type(scope): message>"`, `git push`. Conventional Commits, no step numbers.
+4. Say what you ran and what only I can check (browser, SQL Express, screenshots).
 My machine: Windows, PowerShell, repo at C:\Users\gelaa\mini-course, Node v24.21.0, npm 12.2.3, .NET SDK 10.0.405, dotnet-ef 10.0.0 (global tool), SQL Server 2025 Express, instance NM\SQLEXPRESS (Windows authentication).
 What you can run: dotnet, dotnet ef, npm, ng, tests. What only I can run: anything needing my SQL Express instance,
 browser checks, screenshots. Label work "tested", "built" or "not run".
@@ -31,6 +41,8 @@ Three stages, in this order:
 * Stage 1: full CRUD plus a real app where every visible button works against the API: search, sort, toasts, clickable cards with a detail page.
   No login. Must pass the stage 1 checklist (section 8). The design preview page is already removed.
 * Stage 1b: starts only after the stage 1 checklist passes and the tag `stage-1-complete` exists. Each course gets a banner (a colour or an uploaded photo).
+* Stage 1c: starts only after the stage 1b checklist passes and the tag `stage-1b-complete` exists. The detail page becomes a course workspace: topics, posts, and file uploads
+  (PDF, video, documents, images) organised under topics, with a Files tab. Details in section 4 and Project_Plan.md.
 * Stage 2: login (register, sign in, sign out). Courses are private per user. Stays last.
   Plan: docs/Project_Plan.md
 
@@ -90,6 +102,33 @@ Stage 1b decisions (additive; the stage 1 endpoints keep working unchanged):
 * Swatches use design tokens. lilac, blush, sage and sand map to the existing tints 1 to 4; sky and butter are two new tokens added in stage 1b.
 * Photo errors: too large, wrong file type, and upload failed after the course was saved (the course is kept and the user lands on its edit page to retry). Wording in Project_Plan.md section 8.
 
+Stage 1c decisions (course workspace; additive, the earlier endpoints keep working unchanged; decided 2026-12-20, order: after stage 1b and before stage 2):
+
+* The detail page `/courses/:id` keeps the course card (title, description, banner, Edit, Delete) and gains a workspace below it with two tabs: Posts and Files. The tab is kept in the URL hash (`#posts`, `#files`).
+* Topics organise a course's posts (like folders). Topic: Id, CourseId (FK, cascade delete), Name (trimmed, 2 to 60 characters, unique per course ignoring case; a duplicate returns 400 with a field error on `name`).
+  Deleting a topic never deletes posts: they move to "No topic" (TopicId set to null).
+* Post: Id, CourseId (FK, cascade delete), TopicId (nullable FK, SET NULL), Title (required, trimmed, 3 to 100), Body (optional, max 2000), CreatedAt (UTC, set by the server).
+* PostFile: Id (Guid), PostId (FK, cascade delete), OriginalName (max 200, display only, cleaned), StoredName (GUID plus extension), ContentType (from our own map), SizeBytes.
+* Endpoints, all under `/api/courses/{courseId}`:
+  * Topics: GET `/topics` (200 `[{ id, name, postCount }]` | 404), POST `/topics` `{ name }` (201 + Location | 400 | 404), PUT `/topics/{topicId}` `{ name }` (204 | 400 | 404), DELETE `/topics/{topicId}` (204 | 404).
+  * Posts: GET `/posts` (200, newest first, includes files | 404), POST `/posts` multipart with `title`, `body`, `topicId` (optional) and `files` (201 + Location | 400 | 404 | 413),
+    PUT `/posts/{postId}` JSON `{ title, body, topicId }` (204 | 400 | 404, and this is how a post moves to another topic), DELETE `/posts/{postId}` (204 | 404).
+  * Files: GET `/posts/{postId}/files/{fileId}` streams the file with Range support (200 | 206 | 404), DELETE `/posts/{postId}/files/{fileId}` (204 | 404).
+* PostDto `{ id, courseId, topicId, title, body, createdAt, files: [{ id, name, sizeBytes, kind, contentType, url }] }`. `kind` is pdf, video, image, document or text. `url` is the download path under /api.
+* Allowed files: PDF, MP4, WebM, PNG, JPEG, WebP, DOCX, PPTX, XLSX, TXT. Not allowed: HTML, SVG, scripts, programs, ZIP.
+  Limits: 5 files per post, 50 MB per file, 100 MB per post. Keep your own test videos under 10 MB.
+* Upload rules: check the extension AND the file signature (PDF `%PDF-`, MP4 `ftyp` at bytes 4 to 8, WebM `1A 45 DF A3`, PNG, JPEG, WebP headers, DOCX/PPTX/XLSX as a ZIP container with a matching extension, TXT as valid UTF-8 with no zero bytes).
+  Never trust the client's file name or content type. Save under a GUID name in `api/CourseCatalog.Api/uploads/posts` (gitignored, not served statically).
+  Download only through the controller, with our own content type, `X-Content-Type-Options: nosniff`, and an attachment disposition for everything except PDF, video and images.
+  Raise the request size limit for the post endpoint only (the default is about 30 MB). Write the files first, then save the rows; if the database step fails, delete the files just written.
+  Delete files when a file, a post or its course is deleted. One shared upload service handles banners and posts (stage 1b banner behaviour must not change).
+* Files tab: lists every file in the course, flattened from the posts. Filter by type (All, PDF, Video, Image, Document), by topic, search by file name, sort (Newest, Name A to Z, Largest). Each row opens or downloads the file and links to its post. Files can be deleted here.
+* Posts tab: topic chips with counts (All, each topic, No topic) filter the list; New topic, rename and delete topic (confirm dialog); the post form (title, text, topic, choose files with a Remove per file, progress bar with Cancel); posts newest first.
+  A PDF opens in a new tab, a video plays in the page with controls and a Download link, an image shows as a preview, other files download. Post text is plain text, never HTML.
+* Edit post (inline): title, text and topic only. To add or replace files, delete the file or the post and upload again.
+* Toast wording (stage 1c only, additive): "Post added", "Post saved", "Post deleted", "File deleted", "Topic added", "Topic renamed", "Topic deleted". Stage 1 wording does not change.
+* Left out on purpose: comments, thumbnails, video conversion, virus scanning, resumable uploads, cloud storage, drag-and-drop reordering, adding files to an existing post.
+
 Stage 2 decisions:
 
 * ASP.NET Core Identity built-in API endpoints with bearer tokens under /api/auth (register, login, refresh). Verify in current docs.
@@ -99,6 +138,8 @@ Stage 2 decisions:
 * Angular: AuthService (signals), interceptor, auth guard, guest guard. Tokens in localStorage (documented trade-off).
 * Sign-in and register pages: split layout, hero left (tagline, carousel dots), form right. Spec in Project_Plan.md.
 * Uploaded banners are served by unguessable file name without a token. Decide in stage 2 whether that is acceptable (Project_Plan.md section 10).
+* Topics, posts and files belong to the course owner. Every workspace endpoint returns 404 for someone else's course, topic, post or file. Post file downloads cannot carry a bearer token from a plain link or video tag;
+  decide in stage 2 between unguessable URLs (simple, not private), fetching with the token, or short-lived signed links.
 
 Secrets: none in the repo. Local SQL Express uses Windows auth. Never commit passwords.
   Design: see section 4b.
@@ -137,6 +178,7 @@ All tokens live in `web/src/styles.scss`. Screens and components use only these 
 * Step 11 (test stage 1) done on the code side: added specs for `filterCourses`, `sortCourses` (special characters, ties, empty list, accents), the title and description rules (2, 3, 100, 101, 500, 501 and 10,000 characters), `toApiError` (string fields, null body, other statuses) and `CourseService` (404, 400 and network errors reach the caller). `ng test` passes: 103 tests (tested). `ng build --configuration development` compiles (built). API: all 11 cases passed when you ran `docs/api-tests.http` by hand (`docs/api-test-screenshots.md`); not re-run in this step because the API did not change. Results are in `docs/Test_Matrix.md`; the browser columns are still blank for you to fill in.
 * Step 12 (break-it pass and clean up): found and fixed one break by reading the code: `/courses/99999999999999999999` and its `/edit` twin called the API with a number too big for `int` and showed a raw validation message. Now they show "That course no longer exists." with no API call (guard in `course-detail-page.ts` and `course-form-page.ts`, specs in both). Everything else in the break-it list is covered by code that already guards it (see `docs/Test_Matrix.md` section 4). Removed `/design-preview`: `web/src/app/pages/`, its route in `app.routes.ts`, and the Toast demo buttons that lived on that page. README rewritten (prerequisites, create the database, run the API, run Angular, run tests). Not done: walking every button in a browser, stopping the API mid-use, 360px and keyboard passes. Those need your machine.
 * Production `ng build` not run (needs internet for the font link).
+* Stage 1c planned (docs only, 2026-12-20): decisions for the course workspace (topics, posts, files, Files tab, toast wording, upload rules) are in section 4 and in Project_Plan.md. No code written. It starts after the `stage-1b-complete` tag.
 * Next up: you walk the button inventory in `docs/Test_Matrix.md` section 3 against the real API (the Angular app has only been tested with a mocked API so far), then fix anything that fails. After that, commit and tag `stage-1-complete`.
 
 ## 6. Next
@@ -154,9 +196,16 @@ All tokens live in `web/src/styles.scss`. Screens and components use only these 
   * [x] Remove `/design-preview`
   * [ ] Check that every visible button works in a browser against the real API (you). API tests already pass.
   * [ ] Stage 1 checklist passes, README and handoff updated, tag `stage-1-complete`
-* [ ] Proposed, not decided: course workspace on the detail page (idea from the Iskolar Archive reference: post announcements, upload files, organise them under topics, like a Classroom page). Needs a discussion first: it adds new tables, endpoints and upload rules, so it is a stage of its own. Default if you agree: after stage 1b and before stage 2.
 * [ ] Stage 1b (banners): migration, upload and delete endpoints, form swatches and photo picker, banner on cards and detail, checklist, tag `stage-1b-complete`
-* [ ] Stage 2 login, last, only after the stage 1b checklist passes.
+* [ ] Stage 1c (course workspace), decided; starts after `stage-1b-complete`. One commit each, in this order:
+  * [ ] Data model: Topic, Post, PostFile, migration, one shared upload service (banners keep working; re-run the banner requests)
+  * [ ] Topics endpoints and API tests
+  * [ ] Posts and files endpoints (multipart upload, Range download, delete file) and API tests
+  * [ ] Angular models and services: upload with progress, file checks, byte formatting, error mapping
+  * [ ] Workspace on the detail page: tabs, topic chips, post form, post list
+  * [ ] Files tab: type filter, topic filter, search, sort, delete file
+  * [ ] Tests, button audit with the real API, README, checklist, tag `stage-1c-complete`
+* [ ] Stage 2 login, last, only after the stage 1c checklist passes.
 
 ## 7. Known risks and unverified items
 
@@ -168,6 +217,10 @@ All tokens live in `web/src/styles.scss`. Screens and components use only these 
 * Stage 1 test rows have no owner and must be deleted before the stage 2 migration.
 * The Angular app is not verified against the real API in a browser yet. The API itself passed its manual tests; every green Angular result is from unit tests with a mocked API.
 * Toast wording is fixed: "Course added", "Changes saved", "Course deleted". Do not invent variants.
+
+* Stage 1c uploads accept videos up to 50 MB. A large upload can time out or fill the disk; test with small files first, and do not commit test videos.
+* Stage 1c writes files and database rows in two steps. A crash between them can leave a file with no row; the write order (files first, then rows, delete on failure) limits this but a cleanup job is out of scope.
+* Stage 1c C# and Angular code is not compiled or run until you run it on your machine, so expect to paste back build errors.
 
 ## 8. Acceptance checklist
 
@@ -181,6 +234,10 @@ Stage 1b: migration adds the two nullable columns; PUT banner accepts PNG, JPEG,
 rejects over 2 MB, SVG, a wrong extension and a file whose signature does not match (400), unknown id (404);
 files land under a GUID name in uploads/banners and stay out of git; replace, remove and course delete remove the old file;
 bannerColor outside the six values returns 400; form, cards and detail show the banner; the four new error states behave as in Project_Plan.md.
+Stage 1c: migration adds Topics, Posts and PostFiles; topic create, rename and delete work (duplicate name 400; deleting a topic keeps its posts under No topic);
+a post with 0 to 5 files is created (201), edited (title, text, topic), and deleted (files removed from disk); a 6th file, a file over 50 MB, a disallowed type, and a file whose signature does not match are all refused (400, or 413 for size);
+PDF opens, video plays and seeks (Range 206), other files download with nosniff; deleting a file, a post or the course removes the files from disk; the Files tab filters, searches, sorts and deletes;
+every new button works against the real API; axe clean at 360px and 1440px; usable by keyboard; tag `stage-1c-complete` created.
 Stage 2: register and sign in work; each user sees only their own courses; /api/courses without a token returns 401;
 another user's course id returns 404.
 

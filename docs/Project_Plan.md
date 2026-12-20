@@ -14,6 +14,7 @@ A mini Course Catalog where users list, search, sort, add, edit, and delete cour
 | Angular list with search and sort, detail page, add/edit form, delete with confirm, toast messages | Deployment, Docker, CI |
 | Server and client validation | Email confirmation, password reset, social login |
 | Stage 1b: banner colour and photo upload (PNG, JPEG, WebP, up to 2 MB) | Cloud or CDN file storage |
+| Stage 1c: course workspace on the detail page: topics, posts, file uploads (PDF, video, documents, images) and a Files tab | Comments, video conversion, thumbnails, virus scanning, resumable uploads |
 | Stage 2: register, sign in, sign out, private courses per user | Concurrency control (last write wins) |
 | Handling of validation, not-found, network, upload and session errors | Production logging and monitoring |
 
@@ -23,9 +24,10 @@ A mini Course Catalog where users list, search, sort, add, edit, and delete cour
 | --- | --- | --- |
 | 1 | Full CRUD as a real app: search, sort, toasts, clickable cards with a detail page, every visible button works against the API, design preview page removed. No login | The stage 1 items in section 9 pass |
 | 1b | Banner per course: colour swatch or uploaded photo | The stage 1b items in section 9 pass. Starts only after stage 1 passes and the tag `stage-1-complete` exists |
+| 1c | Course workspace on the detail page: topics, posts with files, Files tab | The stage 1c items in section 9 pass. Starts only after stage 1b passes and the tag `stage-1b-complete` exists |
 | 2 | Login, OwnerId on courses, split-screen sign-in page. Stays last | The stage 2 items in section 9 pass |
 
-Tag the repo `stage-1-complete` before starting stage 1b, and `stage-1b-complete` before starting stage 2.
+Tag the repo `stage-1-complete` before starting stage 1b, `stage-1b-complete` before starting stage 1c, and `stage-1c-complete` before starting stage 2.
 
 ### 4. Stack
 
@@ -40,6 +42,7 @@ Tag the repo `stage-1-complete` before starting stage 1b, and `stage-1b-complete
 | Client data access | CourseService over HttpClient; AuthService and an interceptor in stage 2    | Screens never call HTTP directly                            |
 | Client routing and messages | Angular Router; the existing ToastService | One route table; one place for success and error messages |
 | Banner files (stage 1b) | IFormFile upload, files on disk in api/CourseCatalog.Api/uploads/banners, static files served from /uploads | Simple and local; the database stores only the file name |
+| Workspace files (stage 1c) | IFormFile multipart upload, files on disk in api/CourseCatalog.Api/uploads/posts, downloaded through a controller with Range support | The database stores only details; a controller can add owner checks in stage 2 and lets video seek |
 | Wire format        | DTOs, not the EF entity                                                     | Stops over-posting and keeps the contract stable            |
 | Errors             | ProblemDetails                                                              | One error shape the form can read                           |
 | CORS               | Only http://localhost:4200, Authorization header allowed in stage 2         | Narrowest rule that works                                   |
@@ -56,6 +59,9 @@ flowchart LR
   I -->|HTTPS JSON + bearer token| A["/api/auth<br/>Identity endpoints"]
   I -->|HTTPS JSON + bearer token| C["CoursesController<br/>/api/courses"]
   C -->|stage 1b| U["uploads/banners<br/>files on disk, served from /uploads"]
+  W["TopicsController, PostsController<br/>/api/courses/{id}/topics, /posts"] -->|stage 1c| F["uploads/posts<br/>files on disk, served only by the controller"]
+  I -->|HTTPS JSON and multipart| W
+  W --> D
   A --> D["AppDbContext"]
   C --> D
   D --> S[(SQL Server Express<br/>CourseCatalogDb)]
@@ -82,6 +88,35 @@ erDiagram
     nvarchar_20 BannerColor "stage 1b, NULL, one of six names"
     nvarchar_100 BannerImagePath "stage 1b, NULL, GUID file name only"
     string OwnerId FK "stage 2, NOT NULL"
+  }
+
+  COURSES ||--o{ TOPICS : has
+  COURSES ||--o{ POSTS : has
+  TOPICS ||--o{ POSTS : groups
+  POSTS ||--o{ POSTFILES : has
+
+  TOPICS {
+    int Id PK "identity, stage 1c"
+    int CourseId FK "cascade delete"
+    nvarchar_60 Name "NOT NULL, 2 to 60, unique per course"
+  }
+
+  POSTS {
+    int Id PK "identity, stage 1c"
+    int CourseId FK "cascade delete"
+    int TopicId FK "NULL, set null when the topic is deleted"
+    nvarchar_100 Title "NOT NULL, 3 to 100"
+    nvarchar_2000 Body "NULL"
+    datetime2 CreatedAt "UTC, set by the server"
+  }
+
+  POSTFILES {
+    guid Id PK "stage 1c"
+    int PostId FK "cascade delete"
+    nvarchar_200 OriginalName "display only"
+    nvarchar_100 StoredName "GUID plus extension"
+    nvarchar_100 ContentType "from our own map"
+    bigint SizeBytes
   }
 ```
 
@@ -120,6 +155,32 @@ Upload rules:
 * The old file is deleted when a banner is replaced or removed, and when the course is deleted. Order on replace: write the new file, update the row, delete the old file; if the database step fails, delete the new file.
 * A course with a photo and a colour shows the photo; the colour is the fallback.
 
+Stage 1c additions (all new; nothing above changes). Routes are under `/api/courses/{courseId}`.
+
+| Method and route | Body | Success | Errors |
+| --- | --- | --- | --- |
+| GET /topics | none | 200, `[{ id, name, postCount }]` | 404 |
+| POST /topics | `{ name }` | 201 + Location | 400 (blank, length, duplicate), 404 |
+| PUT /topics/{topicId} | `{ name }` | 204 | 400, 404 |
+| DELETE /topics/{topicId} | none | 204 (posts move to No topic) | 404 |
+| GET /posts | none | 200, newest first, with files | 404 |
+| POST /posts | multipart: `title`, `body`, `topicId`, `files` | 201 + Location, PostDto | 400, 404, 413 |
+| PUT /posts/{postId} | `{ title, body, topicId }` | 204 | 400, 404 |
+| DELETE /posts/{postId} | none | 204 | 404 |
+| GET /posts/{postId}/files/{fileId} | none | 200 file, or 206 with a Range header | 404 |
+| DELETE /posts/{postId}/files/{fileId} | none | 204 | 404 |
+
+`PostDto { id, courseId, topicId, title, body, createdAt, files: [{ id, name, sizeBytes, kind, contentType, url }] }`. `kind` is pdf, video, image, document or text.
+
+Workspace upload rules:
+
+* Allowed: PDF, MP4, WebM, PNG, JPEG, WebP, DOCX, PPTX, XLSX, TXT. Not allowed: HTML, SVG, scripts, programs, ZIP.
+* At most 5 files per post, 50 MB per file, 100 MB per post. The request size limit is raised for the post endpoint only.
+* The extension and the file signature must both be allowed and agree. The client's file name and content type are never trusted.
+* Saved under a GUID name in `api/CourseCatalog.Api/uploads/posts` (gitignored). Downloads go through the controller with our own content type, `X-Content-Type-Options: nosniff`, and an attachment disposition except for PDF, video and images.
+* Order on create: write the files, save the rows; if the database step fails, delete the files. Deleting a file, a post or the course deletes the files from disk.
+* Posts and topic names are shown as plain text, never as HTML.
+
 Stage 2 additions: POST `/api/auth/register` (200 or 400), POST `/api/auth/login` (200 with tokens or 401), POST `/api/auth/refresh`. Courses are filtered by the caller, and another user's course id returns 404.
 
 ### 8. Screens and error states
@@ -128,7 +189,9 @@ Stage 2 additions: POST `/api/auth/register` (200 or 400), POST `/api/auth/login
 | --- | --- | --- |
 | Course list | / | Card grid; search box (title and description); sort dropdown (Date added newest first by Id, A to Z, Z to A); Add button; whole card opens the detail page; Edit and Delete per card; loading, empty, error and no-match states |
 | Add course | /courses/new | Title and description (stage 1b: banner colour and photo), Save disabled while saving. Listed before `courses/:id` in the route table |
-| Course detail | /courses/:id | Full title and description (stage 1b: banner), Edit, Delete with confirm, Back link; friendly message if the course no longer exists |
+| Course detail | /courses/:id | Full title and description (stage 1b: banner), Edit, Delete with confirm, Back link; friendly message if the course no longer exists. Stage 1c: a workspace below the course card with a Posts tab and a Files tab (`#posts`, `#files`) |
+| Posts tab (stage 1c) | /courses/:id#posts | Topic chips with counts (All, each topic, No topic); New topic, rename and delete topic; post form (title, text, topic, files, progress bar, Cancel); posts newest first with their files; edit (title, text, topic) and delete a post |
+| Files tab (stage 1c) | /courses/:id#files | Every file in the course; filter by type and topic, search by name, sort (Newest, Name A to Z, Largest); open or download, go to its post, delete a file |
 | Edit course | /courses/:id/edit | Prefilled form; friendly message if the course no longer exists |
 | Delete | dialog on the list and on the detail page | Confirm text with the title; the card disappears without a reload; from the detail page the user returns to the list |
 | Sign in, Register (stage 2) | /login, /register | Split layout: hero with tagline and carousel dots on the left, form on the right |
@@ -146,6 +209,10 @@ Toasts (existing ToastService). Every success and every error shows one. Success
 | Photo over 2 MB (stage 1b) | Angular before upload, and API | Field message under the photo picker: "Photo must be 2 MB or smaller."; nothing is uploaded; API returns 400 |
 | Wrong file type (stage 1b) | Angular before upload, and API | Field message: "Use a PNG, JPEG or WebP image."; API returns 400 for a disallowed extension or a signature that does not match |
 | Photo upload fails after the course was saved (stage 1b) | Angular | The course is kept. Error toast: "Course saved, but the photo could not be uploaded. Try again." The user lands on that course's edit page to retry |
+| Disallowed file type, signature mismatch, too many files, file over 50 MB, post over 100 MB (stage 1c) | Angular before upload, and API | Message under the file list that names the file and the reason, for example "lesson.exe is not an allowed file type." and "video.mp4 is larger than 50 MB."; nothing is uploaded; API returns 400 (413 if the body limit is hit first) |
+| Upload fails or is cancelled (stage 1c) | Angular | The form keeps what was typed and chosen; error toast with the message; Cancel stops the request and leaves no file or row behind |
+| Duplicate or blank topic name (stage 1c) | Angular and API | Field message "A topic with that name already exists." or the length rule; API returns 400 |
+| Course, topic, post or file no longer exists (stage 1c) | Angular | "That course no longer exists." for a course; for a topic, post or file the list reloads and an error toast says it is gone |
 | Wrong password, email already used, weak password (stage 2) | Sign-in, Register | Friendly message from the server |
 | Expired session, missing token (stage 2) | Angular, API | 401, user sent to sign in |
 
@@ -183,6 +250,19 @@ Stage 1b (starts only after the stage 1 items pass and the tag exists):
 * [ ] The four new error states behave as in section 8
 * [ ] Tag `stage-1b-complete` created
 
+Stage 1c (starts only after the stage 1b items pass and the tag exists):
+
+* [ ] Migration adds Topics, Posts and PostFiles; existing courses are unaffected
+* [ ] Topics: create, rename and delete work; a duplicate name returns 400; deleting a topic keeps its posts under No topic
+* [ ] A post with 0 to 5 files is created (201), edited (title, text, topic) and deleted
+* [ ] Refused: a 6th file, a file over 50 MB, a disallowed type, a text file renamed to .pdf (signature mismatch), an SVG, a ZIP
+* [ ] A PDF opens, a video plays and seeks (206 on a Range request), other files download; downloads carry `nosniff`
+* [ ] Deleting a file, a post or the course removes the files from `uploads/posts`
+* [ ] Files tab filters by type and topic, searches by name, sorts, and deletes a file
+* [ ] Every new button works against the real API; Cancel during an upload leaves nothing behind
+* [ ] axe clean at 360px and 1440px; every control reachable by keyboard; no sideways scroll at 360px
+* [ ] Tag `stage-1c-complete` created
+
 Stage 2:
 
 * [ ] Register and sign in work
@@ -199,4 +279,6 @@ Stage 2:
 * Stage 1b accepts files from users. The signature check, 2 MB limit, GUID names and no SVG must be tested by hand with bad files; none of it can be verified without running the API.
 * Banners are served from `/uploads` by unguessable file name, without a token. Decide in stage 2 whether that is acceptable or whether they need to be served through an authorised endpoint.
 * Uploaded files live on the local disk and are not in the database or in git. Back them up or lose them with the machine.
+* Stage 1c accepts large files (videos up to 50 MB). Use small test files, do not commit them, and expect slow uploads on slow disks. The signature check, size limits, GUID names and the download headers must be tested by hand with bad files.
+* Posts and files will be owned through the course in stage 2. A plain download link cannot send a bearer token; decide then between unguessable URLs, fetching with the token, or short-lived signed links.
 * Stage 1 test rows have no owner, so they must be deleted before the stage 2 migration.
