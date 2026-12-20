@@ -1,5 +1,12 @@
 import { Component } from '@angular/core';
 
+interface Bubble {
+  x: string;
+  size: string;
+  rise: string;
+  delay: string;
+}
+
 interface Sparkle {
   x: string;
   y: string;
@@ -8,14 +15,21 @@ interface Sparkle {
   tone: 1 | 2 | 3;
 }
 
-/** Decorative page background: candy stripes, drifting clouds, twinkling sparkles. */
+/** Decorative page background: candy stripes, floating bubbles, twinkling sparkles. */
 @Component({
   selector: 'app-backdrop',
   template: `
     <div class="backdrop" aria-hidden="true">
-      <div class="cloud c1"></div>
-      <div class="cloud c2"></div>
-      <div class="cloud c3"></div>
+      @for (b of bubbles; track $index) {
+        <span
+          class="bubble"
+          [style.left]="b.x"
+          [style.width]="b.size"
+          [style.height]="b.size"
+          [style.--rise]="b.rise"
+          [style.--delay]="b.delay"
+        ></span>
+      }
       @for (s of sparkles; track $index) {
         <svg
           class="sparkle"
@@ -36,6 +50,16 @@ interface Sparkle {
   styleUrl: './backdrop.scss',
 })
 export class Backdrop {
+  protected readonly bubbles: Bubble[] = [
+    { x: '8%', size: '3rem', rise: '38s', delay: '-4s' },
+    { x: '21%', size: '1.6rem', rise: '28s', delay: '-18s' },
+    { x: '35%', size: '4rem', rise: '48s', delay: '-30s' },
+    { x: '52%', size: '2.2rem', rise: '34s', delay: '-9s' },
+    { x: '66%', size: '3.4rem', rise: '44s', delay: '-24s' },
+    { x: '78%', size: '1.4rem', rise: '26s', delay: '-14s' },
+    { x: '90%', size: '2.6rem', rise: '40s', delay: '-35s' },
+  ];
+
   protected readonly sparkles: Sparkle[] = [
     { x: '6%', y: '14%', size: '1.6rem', delay: '0s', tone: 1 },
     { x: '88%', y: '10%', size: '1.2rem', delay: '-1.2s', tone: 2 },
