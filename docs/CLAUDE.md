@@ -109,12 +109,13 @@ Stage 1c decisions (course workspace; additive, the earlier endpoints keep worki
   Deleting a topic never deletes posts: they move to "No topic" (TopicId set to null).
 * Post: Id, CourseId (FK, cascade delete), TopicId (nullable FK, SET NULL), Title (required, trimmed, 3 to 100), Body (optional, max 2000), CreatedAt (UTC, set by the server).
 * PostFile: Id (Guid), PostId (FK, cascade delete), OriginalName (max 200, display only, cleaned), StoredName (GUID plus extension), ContentType (from our own map), SizeBytes.
+* PostLink: Id (int), PostId (FK, cascade delete), Url (max 2000), Label (optional, max 100). A post can carry up to 5 links as well as up to 5 files.
 * Endpoints, all under `/api/courses/{courseId}`:
   * Topics: GET `/topics` (200 `[{ id, name, postCount }]` | 404), POST `/topics` `{ name }` (201 + Location | 400 | 404), PUT `/topics/{topicId}` `{ name }` (204 | 400 | 404), DELETE `/topics/{topicId}` (204 | 404).
-  * Posts: GET `/posts` (200, newest first, includes files | 404), POST `/posts` multipart with `title`, `body`, `topicId` (optional) and `files` (201 + Location | 400 | 404 | 413),
-    PUT `/posts/{postId}` JSON `{ title, body, topicId }` (204 | 400 | 404, and this is how a post moves to another topic), DELETE `/posts/{postId}` (204 | 404).
+  * Posts: GET `/posts` (200, newest first, includes files | 404), POST `/posts` multipart with `title`, `body`, `topicId` (optional), `files`, and `links` (optional, one text field holding JSON like `[{"url":"https://...","label":"..."}]`) (201 + Location | 400 | 404 | 413),
+    PUT `/posts/{postId}` JSON `{ title, body, topicId, links }` (204 | 400 | 404; this is how a post moves to another topic, and `links` replaces the whole set of links on the post), DELETE `/posts/{postId}` (204 | 404).
   * Files: GET `/posts/{postId}/files/{fileId}` streams the file with Range support (200 | 206 | 404), DELETE `/posts/{postId}/files/{fileId}` (204 | 404).
-* PostDto `{ id, courseId, topicId, title, body, createdAt, files: [{ id, name, sizeBytes, kind, contentType, url }] }`. `kind` is pdf, video, image, document or text. `url` is the download path under /api.
+* PostDto `{ id, courseId, topicId, title, body, createdAt, files: [{ id, name, sizeBytes, kind, contentType, url }], links: [{ id, url, label, host }] }`. `host` is the link's host name, worked out by the server, for display. `kind` is pdf, video, image, document or text. `url` is the download path under /api.
 * Allowed files: PDF, MP4, WebM, PNG, JPEG, WebP, DOCX, PPTX, XLSX, TXT. Not allowed: HTML, SVG, scripts, programs, ZIP.
   Limits: 5 files per post, 50 MB per file, 100 MB per post. Keep your own test videos under 10 MB.
 * Upload rules: check the extension AND the file signature (PDF `%PDF-`, MP4 `ftyp` at bytes 4 to 8, WebM `1A 45 DF A3`, PNG, JPEG, WebP headers, DOCX/PPTX/XLSX as a ZIP container with a matching extension, TXT as valid UTF-8 with no zero bytes).
@@ -122,10 +123,13 @@ Stage 1c decisions (course workspace; additive, the earlier endpoints keep worki
   Download only through the controller, with our own content type, `X-Content-Type-Options: nosniff`, and an attachment disposition for everything except PDF, video and images.
   Raise the request size limit for the post endpoint only (the default is about 30 MB). Write the files first, then save the rows; if the database step fails, delete the files just written.
   Delete files when a file, a post or its course is deleted. One shared upload service handles banners and posts (stage 1b banner behaviour must not change).
-* Files tab: lists every file in the course, flattened from the posts. Filter by type (All, PDF, Video, Image, Document), by topic, search by file name, sort (Newest, Name A to Z, Largest). Each row opens or downloads the file and links to its post. Files can be deleted here.
-* Posts tab: topic chips with counts (All, each topic, No topic) filter the list; New topic, rename and delete topic (confirm dialog); the post form (title, text, topic, choose files with a Remove per file, progress bar with Cancel); posts newest first.
+* Link rules: absolute `http` or `https` URLs only. Reject `javascript:`, `data:`, `file:`, `ftp:` and any URL that carries a user name or password. At most 5 links per post, 2000 characters each, optional label up to 100 characters, no duplicate URL within a post (400 names the link).
+  The server never opens or fetches a link. A link is shown as plain text (label, or the URL, plus the host) and opens in a new tab with `target="_blank"` and `rel="noopener noreferrer"`. Never `innerHTML`, no embedded players or iframes.
+* Files tab (shown as "Files and links"): lists every file and every link in the course, flattened from the posts. Filter by type (All, PDF, Video, Image, Document, Link), by topic, search by file name, link label or host, sort (Newest, Name A to Z, Largest; links sort as size 0).
+  Each row opens or downloads the file, or opens the link, and links to its post. Files can be deleted here; links are edited or removed from their post.
+* Posts tab: topic chips with counts (All, each topic, No topic) filter the list; New topic, rename and delete topic (confirm dialog); the post form (title, text, topic, an Add link section with URL and optional label and a Remove per link, choose files with a Remove per file, progress bar with Cancel); posts newest first.
   A PDF opens in a new tab, a video plays in the page with controls and a Download link, an image shows as a preview, other files download. Post text is plain text, never HTML.
-* Edit post (inline): title, text and topic only. To add or replace files, delete the file or the post and upload again.
+* Edit post (inline): title, text, topic and links. To add or replace files, delete the file or the post and upload again.
 * Toast wording (stage 1c only, additive): "Post added", "Post saved", "Post deleted", "File deleted", "Topic added", "Topic renamed", "Topic deleted". Stage 1 wording does not change.
 * Left out on purpose: comments, thumbnails, video conversion, virus scanning, resumable uploads, cloud storage, drag-and-drop reordering, adding files to an existing post.
 
@@ -218,6 +222,7 @@ All tokens live in `web/src/styles.scss`. Screens and components use only these 
 * The Angular app is not verified against the real API in a browser yet. The API itself passed its manual tests; every green Angular result is from unit tests with a mocked API.
 * Toast wording is fixed: "Course added", "Changes saved", "Course deleted". Do not invent variants.
 
+* Stage 1c links open third-party sites. The server never fetches them, the app only shows them as text and opens them in a new tab with `noopener noreferrer`; the destination is outside our control.
 * Stage 1c uploads accept videos up to 50 MB. A large upload can time out or fill the disk; test with small files first, and do not commit test videos.
 * Stage 1c writes files and database rows in two steps. A crash between them can leave a file with no row; the write order (files first, then rows, delete on failure) limits this but a cleanup job is out of scope.
 * Stage 1c C# and Angular code is not compiled or run until you run it on your machine, so expect to paste back build errors.
@@ -235,7 +240,7 @@ rejects over 2 MB, SVG, a wrong extension and a file whose signature does not ma
 files land under a GUID name in uploads/banners and stay out of git; replace, remove and course delete remove the old file;
 bannerColor outside the six values returns 400; form, cards and detail show the banner; the four new error states behave as in Project_Plan.md.
 Stage 1c: migration adds Topics, Posts and PostFiles; topic create, rename and delete work (duplicate name 400; deleting a topic keeps its posts under No topic);
-a post with 0 to 5 files is created (201), edited (title, text, topic), and deleted (files removed from disk); a 6th file, a file over 50 MB, a disallowed type, and a file whose signature does not match are all refused (400, or 413 for size);
+a post with 0 to 5 files and 0 to 5 links is created (201), edited (title, text, topic, links), and deleted (files removed from disk); links with `javascript:`, `data:`, `file:` or `ftp:`, a password in the URL, over 2000 characters, a sixth link or a duplicate are refused (400); links open in a new tab with `rel="noopener noreferrer"`; a 6th file, a file over 50 MB, a disallowed type, and a file whose signature does not match are all refused (400, or 413 for size);
 PDF opens, video plays and seeks (Range 206), other files download with nosniff; deleting a file, a post or the course removes the files from disk; the Files tab filters, searches, sorts and deletes;
 every new button works against the real API; axe clean at 360px and 1440px; usable by keyboard; tag `stage-1c-complete` created.
 Stage 2: register and sign in work; each user sees only their own courses; /api/courses without a token returns 401;

@@ -14,7 +14,7 @@ A mini Course Catalog where users list, search, sort, add, edit, and delete cour
 | Angular list with search and sort, detail page, add/edit form, delete with confirm, toast messages | Deployment, Docker, CI |
 | Server and client validation | Email confirmation, password reset, social login |
 | Stage 1b: banner colour and photo upload (PNG, JPEG, WebP, up to 2 MB) | Cloud or CDN file storage |
-| Stage 1c: course workspace on the detail page: topics, posts, file uploads (PDF, video, documents, images) and a Files tab | Comments, video conversion, thumbnails, virus scanning, resumable uploads |
+| Stage 1c: course workspace on the detail page: topics, posts, file uploads (PDF, video, documents, images), links, and a Files and links tab | Comments, video conversion, thumbnails, virus scanning, resumable uploads |
 | Stage 2: register, sign in, sign out, private courses per user | Concurrency control (last write wins) |
 | Handling of validation, not-found, network, upload and session errors | Production logging and monitoring |
 
@@ -94,6 +94,7 @@ erDiagram
   COURSES ||--o{ POSTS : has
   TOPICS ||--o{ POSTS : groups
   POSTS ||--o{ POSTFILES : has
+  POSTS ||--o{ POSTLINKS : has
 
   TOPICS {
     int Id PK "identity, stage 1c"
@@ -117,6 +118,13 @@ erDiagram
     nvarchar_100 StoredName "GUID plus extension"
     nvarchar_100 ContentType "from our own map"
     bigint SizeBytes
+  }
+
+  POSTLINKS {
+    int Id PK "identity, stage 1c"
+    int PostId FK "cascade delete"
+    nvarchar_2000 Url "NOT NULL, http or https only"
+    nvarchar_100 Label "NULL"
   }
 ```
 
@@ -164,13 +172,13 @@ Stage 1c additions (all new; nothing above changes). Routes are under `/api/cour
 | PUT /topics/{topicId} | `{ name }` | 204 | 400, 404 |
 | DELETE /topics/{topicId} | none | 204 (posts move to No topic) | 404 |
 | GET /posts | none | 200, newest first, with files | 404 |
-| POST /posts | multipart: `title`, `body`, `topicId`, `files` | 201 + Location, PostDto | 400, 404, 413 |
-| PUT /posts/{postId} | `{ title, body, topicId }` | 204 | 400, 404 |
+| POST /posts | multipart: `title`, `body`, `topicId`, `files`, `links` (JSON text field) | 201 + Location, PostDto | 400, 404, 413 |
+| PUT /posts/{postId} | `{ title, body, topicId, links }` (links replaces the whole set) | 204 | 400, 404 |
 | DELETE /posts/{postId} | none | 204 | 404 |
 | GET /posts/{postId}/files/{fileId} | none | 200 file, or 206 with a Range header | 404 |
 | DELETE /posts/{postId}/files/{fileId} | none | 204 | 404 |
 
-`PostDto { id, courseId, topicId, title, body, createdAt, files: [{ id, name, sizeBytes, kind, contentType, url }] }`. `kind` is pdf, video, image, document or text.
+`PostDto { id, courseId, topicId, title, body, createdAt, files: [{ id, name, sizeBytes, kind, contentType, url }], links: [{ id, url, label, host }] }`. `kind` is pdf, video, image, document or text. `host` is worked out by the server for display.
 
 Workspace upload rules:
 
@@ -180,6 +188,12 @@ Workspace upload rules:
 * Saved under a GUID name in `api/CourseCatalog.Api/uploads/posts` (gitignored). Downloads go through the controller with our own content type, `X-Content-Type-Options: nosniff`, and an attachment disposition except for PDF, video and images.
 * Order on create: write the files, save the rows; if the database step fails, delete the files. Deleting a file, a post or the course deletes the files from disk.
 * Posts and topic names are shown as plain text, never as HTML.
+
+Link rules (stage 1c):
+
+* Absolute `http` or `https` URLs only. `javascript:`, `data:`, `file:`, `ftp:` and any URL with a user name or password return 400.
+* At most 5 links per post, 2000 characters each, optional label up to 100 characters, no duplicate URL within a post.
+* The server never opens or fetches a link, so there is no server-side request to worry about. The app shows a link as text (label or URL, plus the host) and opens it in a new tab with `target="_blank"` and `rel="noopener noreferrer"`. No embedded players or iframes.
 
 Stage 2 additions: POST `/api/auth/register` (200 or 400), POST `/api/auth/login` (200 with tokens or 401), POST `/api/auth/refresh`. Courses are filtered by the caller, and another user's course id returns 404.
 
@@ -191,7 +205,7 @@ Stage 2 additions: POST `/api/auth/register` (200 or 400), POST `/api/auth/login
 | Add course | /courses/new | Title and description (stage 1b: banner colour and photo), Save disabled while saving. Listed before `courses/:id` in the route table |
 | Course detail | /courses/:id | Full title and description (stage 1b: banner), Edit, Delete with confirm, Back link; friendly message if the course no longer exists. Stage 1c: a workspace below the course card with a Posts tab and a Files tab (`#posts`, `#files`) |
 | Posts tab (stage 1c) | /courses/:id#posts | Topic chips with counts (All, each topic, No topic); New topic, rename and delete topic; post form (title, text, topic, files, progress bar, Cancel); posts newest first with their files; edit (title, text, topic) and delete a post |
-| Files tab (stage 1c) | /courses/:id#files | Every file in the course; filter by type and topic, search by name, sort (Newest, Name A to Z, Largest); open or download, go to its post, delete a file |
+| Files and links tab (stage 1c) | /courses/:id#files | Every file and link in the course; filter by type (including Link) and topic, search by file name, link label or host, sort (Newest, Name A to Z, Largest); open, download or follow a link, go to its post, delete a file |
 | Edit course | /courses/:id/edit | Prefilled form; friendly message if the course no longer exists |
 | Delete | dialog on the list and on the detail page | Confirm text with the title; the card disappears without a reload; from the detail page the user returns to the list |
 | Sign in, Register (stage 2) | /login, /register | Split layout: hero with tagline and carousel dots on the left, form on the right |
@@ -211,6 +225,7 @@ Toasts (existing ToastService). Every success and every error shows one. Success
 | Photo upload fails after the course was saved (stage 1b) | Angular | The course is kept. Error toast: "Course saved, but the photo could not be uploaded. Try again." The user lands on that course's edit page to retry |
 | Disallowed file type, signature mismatch, too many files, file over 50 MB, post over 100 MB (stage 1c) | Angular before upload, and API | Message under the file list that names the file and the reason, for example "lesson.exe is not an allowed file type." and "video.mp4 is larger than 50 MB."; nothing is uploaded; API returns 400 (413 if the body limit is hit first) |
 | Upload fails or is cancelled (stage 1c) | Angular | The form keeps what was typed and chosen; error toast with the message; Cancel stops the request and leaves no file or row behind |
+| Invalid link (stage 1c) | Angular before sending, and API | Message under the link list naming the problem, for example "That link must start with http:// or https://.", "A link can have at most 2000 characters.", "You can add up to 5 links." or "That link is already on this post."; API returns 400 |
 | Duplicate or blank topic name (stage 1c) | Angular and API | Field message "A topic with that name already exists." or the length rule; API returns 400 |
 | Course, topic, post or file no longer exists (stage 1c) | Angular | "That course no longer exists." for a course; for a topic, post or file the list reloads and an error toast says it is gone |
 | Wrong password, email already used, weak password (stage 2) | Sign-in, Register | Friendly message from the server |
@@ -254,11 +269,12 @@ Stage 1c (starts only after the stage 1b items pass and the tag exists):
 
 * [ ] Migration adds Topics, Posts and PostFiles; existing courses are unaffected
 * [ ] Topics: create, rename and delete work; a duplicate name returns 400; deleting a topic keeps its posts under No topic
-* [ ] A post with 0 to 5 files is created (201), edited (title, text, topic) and deleted
+* [ ] A post with 0 to 5 files and 0 to 5 links is created (201), edited (title, text, topic, links) and deleted
+* [ ] Refused with 400: a `javascript:`, `data:`, `file:` or `ftp:` link, a link with a password in it, a link over 2000 characters, a sixth link, a duplicate link; valid links open in a new tab
 * [ ] Refused: a 6th file, a file over 50 MB, a disallowed type, a text file renamed to .pdf (signature mismatch), an SVG, a ZIP
 * [ ] A PDF opens, a video plays and seeks (206 on a Range request), other files download; downloads carry `nosniff`
 * [ ] Deleting a file, a post or the course removes the files from `uploads/posts`
-* [ ] Files tab filters by type and topic, searches by name, sorts, and deletes a file
+* [ ] Files and links tab filters by type (including Link) and topic, searches by name, label or host, sorts, and deletes a file
 * [ ] Every new button works against the real API; Cancel during an upload leaves nothing behind
 * [ ] axe clean at 360px and 1440px; every control reachable by keyboard; no sideways scroll at 360px
 * [ ] Tag `stage-1c-complete` created
@@ -280,5 +296,6 @@ Stage 2:
 * Banners are served from `/uploads` by unguessable file name, without a token. Decide in stage 2 whether that is acceptable or whether they need to be served through an authorised endpoint.
 * Uploaded files live on the local disk and are not in the database or in git. Back them up or lose them with the machine.
 * Stage 1c accepts large files (videos up to 50 MB). Use small test files, do not commit them, and expect slow uploads on slow disks. The signature check, size limits, GUID names and the download headers must be tested by hand with bad files.
+* Links open third-party sites and are not checked or scanned; the app only displays them safely (plain text, new tab, `noopener noreferrer`).
 * Posts and files will be owned through the course in stage 2. A plain download link cannot send a bearer token; decide then between unguessable URLs, fetching with the token, or short-lived signed links.
 * Stage 1 test rows have no owner, so they must be deleted before the stage 2 migration.
