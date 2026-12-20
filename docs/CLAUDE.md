@@ -130,7 +130,9 @@ All tokens live in `web/src/styles.scss`. Screens and components use only these 
 * Design tokens, app shell, UI pieces and the `/design-preview` page done (section 4b). Dev build and unit tests pass; contrast and axe checks clean; looked at 360px and 1440px. Production `ng build` not run (it needs internet for the font link).
 * Angular data layer done: `courses/course.model.ts`, `course.service.ts` (`@Service`, base URL from `environment.apiUrl`), `api-error.ts` (`toApiError`), `provideHttpClient()` in `app.config.ts`. Specs with `HttpTestingController` pass (15 tests total). No screen calls the API yet. Not yet run against the real API.
 * Scope changed (docs only so far, no code): stage 1 now includes search, sort, toasts, a detail page and every button working; stage 1b (banners) follows; stage 2 stays last. See section 4 and Project_Plan.md.
-* Next up: the list page at `/`.
+* List page done: `courses/course-list-page.*` at `/` (loading, error with Retry, empty, no-match, search, sort), pure `filterCourses`/`sortCourses` in `courses/course-list.utils.ts`, clickable cards (stretched title link, `link` input on `CourseCard`), header Add course goes to `/courses/new`. Routes `/`, `courses/new`, `courses/:id`, `courses/:id/edit` exist; only `courses/:id` still shows `PlaceholderPage`. Delete on cards does nothing yet. Dev build and 36 unit tests pass; checked in a browser against a mocked API at 360px and 1440px (axe clean, keyboard focus ring on the card, Edit and card click navigate). Not yet run against the real API.
+* Add/edit form done: `courses/course-form-page.*` for `/courses/new` and `/courses/:id/edit` (reactive form, trimmed validators in `course-form.validators.ts` matching the API, messages after touch or submit, server 400 field errors under the field, Save disabled while saving, toasts "Course added" and "Changes saved", 404 shows "That course no longer exists." with a Back link). 52 unit tests pass; browser check against a mocked API at 360px and 1440px (axe clean). Not yet run against the real API.
+* Next up: delete confirm dialog on the list page.
 
 ## 6. Next
 
@@ -140,8 +142,8 @@ All tokens live in `web/src/styles.scss`. Screens and components use only these 
 * [x] Design system and app shell (tokens, pieces, `/design-preview`).
 * [x] Angular models, `CourseService`, error helper.
 * [ ] Stage 1, in this order, one commit each:
-  * [ ] List page at `/`: loading, empty, error with Retry, search, sort, no-match state, clickable cards
-  * [ ] Add and edit form (`/courses/new`, `/courses/:id/edit`) with toasts
+  * [x] List page at `/`: loading, empty, error with Retry, search, sort, no-match state, clickable cards
+  * [x] Add and edit form (`/courses/new`, `/courses/:id/edit`) with toasts
   * [ ] Delete confirm dialog with toast, on the list
   * [ ] Detail page `/courses/:id` with Edit and Delete
   * [ ] Remove `/design-preview`; check that every visible button works

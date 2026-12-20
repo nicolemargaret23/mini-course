@@ -1,16 +1,23 @@
 import { Component, computed, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Button } from '../button/button';
 
 @Component({
   selector: 'app-course-card',
-  imports: [Button],
+  imports: [Button, RouterLink],
   template: `
     <article class="card">
       <div class="band" [attr.data-tone]="toneNumber()">
         <span class="badge" aria-hidden="true">{{ initial() }}</span>
       </div>
       <div class="body">
-        <h3 class="title">{{ title() }}</h3>
+        <h3 class="title">
+          @if (link(); as target) {
+            <a class="title-link" [routerLink]="target">{{ title() }}</a>
+          } @else {
+            {{ title() }}
+          }
+        </h3>
         @if (description()) {
           <p class="description">{{ description() }}</p>
         } @else {
@@ -46,6 +53,8 @@ export class CourseCard {
   readonly description = input<string | null | undefined>(null);
   /** 1 to 4: picks one of the four tinted bands. */
   readonly tone = input(1);
+  /** When set, the title becomes a link and the whole card is clickable (stretched link). */
+  readonly link = input<string | readonly (string | number)[] | null>(null);
 
   readonly edit = output<void>();
   readonly delete = output<void>();

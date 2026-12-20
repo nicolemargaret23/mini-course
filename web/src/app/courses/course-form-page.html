@@ -1,0 +1,55 @@
+@if (loading()) {
+  <app-loading-state [count]="1" label="Loading course…" />
+} @else if (loadError(); as problem) {
+  <div class="stack">
+    <app-error-banner
+      [message]="problem.message"
+      [retryable]="problem.retryable"
+      (retry)="load()"
+    />
+    <div><a appButton variant="secondary" routerLink="/">Back to courses</a></div>
+  </div>
+} @else {
+  <form class="panel" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <h2>{{ editing ? 'Edit course' : 'Add course' }}</h2>
+
+    <div class="field">
+      <label for="title">Title</label>
+      <input
+        #titleInput
+        id="title"
+        type="text"
+        formControlName="title"
+        autocomplete="off"
+        [attr.aria-invalid]="titleError() ? 'true' : null"
+        [attr.aria-describedby]="titleError() ? 'title-error' : null"
+      />
+      @if (titleError(); as message) {
+        <p class="field-error" id="title-error">{{ message }}</p>
+      }
+    </div>
+
+    <div class="field">
+      <label for="description">Description <span class="optional">(optional)</span></label>
+      <textarea
+        #descriptionInput
+        id="description"
+        rows="5"
+        formControlName="description"
+        [attr.aria-invalid]="descriptionError() ? 'true' : null"
+        [attr.aria-describedby]="descriptionError() ? 'description-error' : null"
+      ></textarea>
+      <p class="count" aria-hidden="true">{{ descriptionCount() }} / {{ descriptionMax }}</p>
+      @if (descriptionError(); as message) {
+        <p class="field-error" id="description-error">{{ message }}</p>
+      }
+    </div>
+
+    <div class="actions">
+      <button appButton type="submit" [disabled]="saving()">
+        {{ saving() ? 'Saving…' : 'Save' }}
+      </button>
+      <a appButton variant="secondary" routerLink="/">Cancel</a>
+    </div>
+  </form>
+}

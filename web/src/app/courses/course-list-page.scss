@@ -1,0 +1,26 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.search {
+  flex: 1 1 16rem;
+}
+
+.sort {
+  flex: 0 1 16rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.count {
+  margin-bottom: var(--space-4);
+  color: var(--color-muted);
+}
