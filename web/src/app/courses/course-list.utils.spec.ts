@@ -5,6 +5,8 @@ const c = (id: number, title: string, description: string | null = null): Course
   id,
   title,
   description,
+  bannerColor: null,
+  bannerImageUrl: null,
 });
 
 const sample = [

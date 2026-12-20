@@ -14,7 +14,11 @@ export function toApiError(err: HttpErrorResponse): ApiError {
       return { message: 'Cannot reach the server. Is the API running?', fieldErrors: {} };
     case 404:
       return { message: 'That course no longer exists.', fieldErrors: {} };
+    case 413:
+      return { message: 'The photo is too large.', fieldErrors: {} };
     case 400: {
+      // Also covers PUT /api/courses/{id}/banner: the API puts its photo message under "file",
+      // e.g. "Photo must be 2 MB or smaller." or "Use a PNG, JPEG or WebP image.", so the first field message is the server's message.
       const fieldErrors = readFieldErrors(err.error);
       const first = Object.values(fieldErrors)[0];
       return { message: first ?? GENERIC, fieldErrors };

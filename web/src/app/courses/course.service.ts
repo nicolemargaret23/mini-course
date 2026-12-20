@@ -28,4 +28,17 @@ export class CourseService {
   delete(id: number): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/${id}`);
   }
+
+  /** Sets or replaces the course photo. Multipart field "file"; the API returns the updated course. */
+  uploadBanner(id: number, file: File): Observable<Course> {
+    const body = new FormData();
+    body.append('file', file);
+    // No Content-Type header on purpose: the browser adds multipart/form-data with the boundary.
+    return this.http.put<Course>(`${this.baseUrl}/${id}/banner`, body);
+  }
+
+  /** Removes the course photo. The colour, if any, stays as the fallback. */
+  removeBanner(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${id}/banner`);
+  }
 }

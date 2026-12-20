@@ -8,9 +8,21 @@ import { CourseListPage } from './course-list-page';
 import { Course } from './course.model';
 
 const rows: Course[] = [
-  { id: 1, title: 'Intro to Databases', description: 'SQL Server Express basics' },
-  { id: 2, title: 'Web Development', description: null },
-  { id: 3, title: 'Network Administration', description: 'Packet Tracer labs' },
+  {
+    id: 1,
+    title: 'Intro to Databases',
+    description: 'SQL Server Express basics',
+    bannerColor: null,
+    bannerImageUrl: null,
+  },
+  { id: 2, title: 'Web Development', description: null, bannerColor: null, bannerImageUrl: null },
+  {
+    id: 3,
+    title: 'Network Administration',
+    description: 'Packet Tracer labs',
+    bannerColor: null,
+    bannerImageUrl: null,
+  },
 ];
 
 describe('CourseListPage', () => {

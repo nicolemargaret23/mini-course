@@ -89,6 +89,7 @@ Stage 1b decisions (additive; the stage 1 endpoints keep working unchanged):
 * Banner success toast is "Changes saved". No new success wording.
 * Swatches use design tokens. lilac, blush, sage and sand map to the existing tints 1 to 4; sky and butter are two new tokens added in stage 1b.
 * Photo errors: too large, wrong file type, and upload failed after the course was saved (the course is kept and the user lands on its edit page to retry). Wording in Project_Plan.md section 8.
+* Angular data layer (screens still call `CourseService` only): `Course` has `bannerColor` and `bannerImageUrl`, `CourseInput` has `bannerColor` (all `string | null`). `uploadBanner(id, file)` is `PUT /{id}/banner` with `FormData` field `file` and no Content-Type header set by us, returns `Course`. `removeBanner(id)` is `DELETE /{id}/banner`. `environment.apiOrigin` (`https://localhost:7100`) is prefixed to `/uploads/...` by `bannerImageSrc(url)`. `checkBannerFile(file)` (`courses/banner.utils.ts`) gives the same two messages as the API, size checked before type. `toApiError`: 413 is "The photo is too large."; a 400 from the banner endpoint shows the server's message (the first field error, under `file`).
 
 Stage 2 decisions:
 
@@ -136,6 +137,7 @@ All tokens live in `web/src/styles.scss`. Screens and components use only these 
 * Detail page done: `courses/course-detail-page.*` at `/courses/:id` (replaces `PlaceholderPage`, which is deleted). Banner band in the same tone as the card, badge, full title, full description with line breaks kept (`white-space: pre-line`, muted italic "No description" when empty), Edit to `/courses/:id/edit`, Delete with the same `Dialog` (success: toast "Course deleted" and back to `/`; 404: error toast and back to `/`; network or server error: stay, close dialog, error toast), Back to courses link. Loading state; 404 or a non-numeric id shows "That course no longer exists." with Back to courses; network error shows `ErrorBanner` with Retry. Load failures are banner only, no toast. 77 unit tests pass; checked in a browser against a mocked API at 1200px. Not yet run against the real API.
 * Step 11 (test stage 1) done on the code side: added specs for `filterCourses`, `sortCourses` (special characters, ties, empty list, accents), the title and description rules (2, 3, 100, 101, 500, 501 and 10,000 characters), `toApiError` (string fields, null body, other statuses) and `CourseService` (404, 400 and network errors reach the caller). `ng test` passes: 103 tests (tested). `ng build --configuration development` compiles (built). API: all 11 cases passed when you ran `docs/api-tests.http` by hand (`docs/api-test-screenshots.md`); not re-run in this step because the API did not change. Results are in `docs/Test_Matrix.md`; the browser columns are still blank for you to fill in.
 * Step 12 (break-it pass and clean up): found and fixed one break by reading the code: `/courses/99999999999999999999` and its `/edit` twin called the API with a number too big for `int` and showed a raw validation message. Now they show "That course no longer exists." with no API call (guard in `course-detail-page.ts` and `course-form-page.ts`, specs in both). Everything else in the break-it list is covered by code that already guards it (see `docs/Test_Matrix.md` section 4). Removed `/design-preview`: `web/src/app/pages/`, its route in `app.routes.ts`, and the Toast demo buttons that lived on that page. README rewritten (prerequisites, create the database, run the API, run Angular, run tests). Not done: walking every button in a browser, stopping the API mid-use, 360px and keyboard passes. Those need your machine.
+* Stage 1b Angular data layer done (no screen changes): banner fields on `Course` and `CourseInput`, `apiOrigin` in both environment files, `CourseService.uploadBanner` and `removeBanner`, `bannerImageSrc` and `checkBannerFile` in `courses/banner.utils.ts`, 413 text in `api-error.ts`. The form page now sends the loaded `bannerColor` (null when adding) so a full-replace PUT does not clear it. Specs for the service calls, both helpers and `toApiError` added; `ng test` passes 122 tests (tested), `ng build --configuration development` compiles (built). Not run against the real API. The API side (banner endpoints, `AddCourseBanner` migration, `UploadService`) is in the code; I did not run it.
 * Production `ng build` not run (needs internet for the font link).
 * Next up: you walk the button inventory in `docs/Test_Matrix.md` section 3 against the real API (the Angular app has only been tested with a mocked API so far), then fix anything that fails. After that, commit and tag `stage-1-complete`.
 
@@ -156,6 +158,9 @@ All tokens live in `web/src/styles.scss`. Screens and components use only these 
   * [ ] Stage 1 checklist passes, README and handoff updated, tag `stage-1-complete`
 * [ ] Proposed, not decided: course workspace on the detail page (idea from the Iskolar Archive reference: post announcements, upload files, organise them under topics, like a Classroom page). Needs a discussion first: it adds new tables, endpoints and upload rules, so it is a stage of its own. Default if you agree: after stage 1b and before stage 2.
 * [ ] Stage 1b (banners): migration, upload and delete endpoints, form swatches and photo picker, banner on cards and detail, checklist, tag `stage-1b-complete`
+  * [x] Angular data layer: model fields, `apiOrigin`, `uploadBanner`, `removeBanner`, `bannerImageSrc`, `checkBannerFile`, 413 text
+  * [ ] Form: swatches, photo picker with `checkBannerFile`, remove, live preview; upload after save and the "Course saved, but the photo could not be uploaded. Try again." path
+  * [ ] Banner on cards and the detail page (photo first, colour as fallback), using `bannerImageSrc`
 * [ ] Stage 2 login, last, only after the stage 1b checklist passes.
 
 ## 7. Known risks and unverified items
@@ -166,6 +171,8 @@ All tokens live in `web/src/styles.scss`. Screens and components use only these 
 * Stages 1b and 2 widen the exercise scope. The stage 1 tag is the safe submission.
 * Stage 1b writes files to disk. Uploaded files are untrusted input: the signature check, size limit, GUID names and no SVG are what make it safe. Not verifiable until the API runs on your machine.
 * Stage 1 test rows have no owner and must be deleted before the stage 2 migration.
+* `checkBannerFile` reads only `file.type` (the browser's guess). The API's extension and signature checks are the real gate, and an empty file is rejected there ("The file is empty."), not on the client.
+* `apiOrigin` is hard-coded to `https://localhost:7100` in both environment files. A real deployment needs its own value.
 * The Angular app is not verified against the real API in a browser yet. The API itself passed its manual tests; every green Angular result is from unit tests with a mocked API.
 * Toast wording is fixed: "Course added", "Changes saved", "Course deleted". Do not invent variants.
 

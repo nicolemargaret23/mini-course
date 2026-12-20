@@ -65,6 +65,9 @@ export class CourseFormPage {
     }),
   });
 
+  /** Not editable on this screen yet. Kept as loaded so a full-replace PUT does not clear it. */
+  private bannerColor: string | null = null;
+
   protected readonly loading = signal(this.editing);
   protected readonly saving = signal(false);
   protected readonly submitted = signal(false);
@@ -116,6 +119,7 @@ export class CourseFormPage {
       .subscribe({
         next: (course) => {
           this.form.setValue({ title: course.title, description: course.description ?? '' });
+          this.bannerColor = course.bannerColor;
           this.loading.set(false);
         },
         error: (err: HttpErrorResponse) => {
@@ -136,7 +140,11 @@ export class CourseFormPage {
     }
 
     const { title, description } = this.form.getRawValue();
-    const input: CourseInput = { title: title.trim(), description: description.trim() || null };
+    const input: CourseInput = {
+      title: title.trim(),
+      description: description.trim() || null,
+      bannerColor: this.bannerColor,
+    };
 
     this.saving.set(true);
     if (this.id === null) {

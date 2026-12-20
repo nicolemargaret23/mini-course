@@ -42,6 +42,24 @@ describe('toApiError', () => {
     });
   });
 
+  it('413 means the photo is too large', () => {
+    expect(toApiError(fail(413))).toEqual({
+      message: 'The photo is too large.',
+      fieldErrors: {},
+    });
+  });
+
+  it('a 400 from the banner endpoint shows the server message', () => {
+    for (const message of ['Photo must be 2 MB or smaller.', 'Use a PNG, JPEG or WebP image.']) {
+      const err = new HttpErrorResponse({
+        status: 400,
+        url: 'https://localhost:7100/api/courses/7/banner',
+        error: { title: 'One or more validation errors occurred.', errors: { file: [message] } },
+      });
+      expect(toApiError(err)).toEqual({ message, fieldErrors: { file: message } });
+    }
+  });
+
   it('anything else gets the generic message', () => {
     expect(toApiError(fail(500))).toEqual({
       message: 'Something went wrong. Please try again.',
@@ -56,7 +74,13 @@ describe('toApiError', () => {
   });
 
   it('400 with a null body or empty field lists falls back to the generic message', () => {
-    for (const body of [null, undefined, { errors: {} }, { errors: { Title: [] } }, { errors: 5 }]) {
+    for (const body of [
+      null,
+      undefined,
+      { errors: {} },
+      { errors: { Title: [] } },
+      { errors: 5 },
+    ]) {
       expect(toApiError(fail(400, body))).toEqual({
         message: 'Something went wrong. Please try again.',
         fieldErrors: {},
@@ -69,8 +93,8 @@ describe('toApiError', () => {
     expect(result.fieldErrors).toEqual({ description: 'ok' });
   });
 
-  it('other statuses (401, 403, 409, 502, 503) get the generic message', () => {
-    for (const status of [401, 403, 409, 502, 503]) {
+  it('other statuses (401, 403, 409, 415, 502, 503) get the generic message', () => {
+    for (const status of [401, 403, 409, 415, 502, 503]) {
       expect(toApiError(fail(status)).message).toBe('Something went wrong. Please try again.');
     }
   });

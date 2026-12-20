@@ -136,9 +136,19 @@ describe('CourseFormPage', () => {
       await submit(); // a second submit while saving must not send anything
       const req = http.expectOne(base);
       expect(req.request.method).toBe('POST');
-      expect(req.request.body).toEqual({ title: 'Intro to SQL', description: null });
+      expect(req.request.body).toEqual({
+        title: 'Intro to SQL',
+        description: null,
+        bannerColor: null,
+      });
       req.flush(
-        { id: 9, title: 'Intro to SQL', description: null },
+        {
+          id: 9,
+          title: 'Intro to SQL',
+          description: null,
+          bannerColor: null,
+          bannerImageUrl: null,
+        },
         { status: 201, statusText: 'Created' },
       );
       await settle();
@@ -188,7 +198,13 @@ describe('CourseFormPage', () => {
   describe('editing', () => {
     it('loads the course by id and prefills the form', async () => {
       await openEdit('7', (req) =>
-        req.flush({ id: 7, title: 'Networks', description: 'Packet Tracer' }),
+        req.flush({
+          id: 7,
+          title: 'Networks',
+          description: 'Packet Tracer',
+          bannerColor: null,
+          bannerImageUrl: null,
+        }),
       );
 
       expect(el.querySelector('h2')?.textContent).toContain('Edit course');
@@ -197,13 +213,51 @@ describe('CourseFormPage', () => {
     });
 
     it('puts the changes, toasts "Changes saved" and goes to the list', async () => {
-      await openEdit('7', (req) => req.flush({ id: 7, title: 'Networks', description: null }));
+      await openEdit('7', (req) =>
+        req.flush({
+          id: 7,
+          title: 'Networks',
+          description: null,
+          bannerColor: null,
+          bannerImageUrl: null,
+        }),
+      );
 
       await type('title', 'Networks II');
       await submit();
       const req = http.expectOne(`${base}/7`);
       expect(req.request.method).toBe('PUT');
-      expect(req.request.body).toEqual({ title: 'Networks II', description: null });
+      expect(req.request.body).toEqual({
+        title: 'Networks II',
+        description: null,
+        bannerColor: null,
+      });
+      req.flush(null, { status: 204, statusText: 'No Content' });
+      await settle();
+
+      expect(lastToast()).toMatchObject({ message: 'Changes saved', kind: 'success' });
+      expect(TestBed.inject(Router).url).toBe('/');
+    });
+
+    it('sends the loaded banner colour back so a full-replace PUT does not clear it', async () => {
+      await openEdit('7', (req) =>
+        req.flush({
+          id: 7,
+          title: 'Networks',
+          description: null,
+          bannerColor: 'sage',
+          bannerImageUrl: '/uploads/banners/a.png',
+        }),
+      );
+
+      await type('title', 'Networks II');
+      await submit();
+      const req = http.expectOne(`${base}/7`);
+      expect(req.request.body).toEqual({
+        title: 'Networks II',
+        description: null,
+        bannerColor: 'sage',
+      });
       req.flush(null, { status: 204, statusText: 'No Content' });
       await settle();
 
@@ -222,7 +276,15 @@ describe('CourseFormPage', () => {
     });
 
     it('shows the banner without a toast when the course vanished before Save', async () => {
-      await openEdit('7', (req) => req.flush({ id: 7, title: 'Networks', description: null }));
+      await openEdit('7', (req) =>
+        req.flush({
+          id: 7,
+          title: 'Networks',
+          description: null,
+          bannerColor: null,
+          bannerImageUrl: null,
+        }),
+      );
       await submit();
       http.expectOne(`${base}/7`).flush(null, { status: 404, statusText: 'Not Found' });
       await settle();
@@ -235,7 +297,15 @@ describe('CourseFormPage', () => {
     });
 
     it('shows a server error as a toast and keeps the form', async () => {
-      await openEdit('7', (req) => req.flush({ id: 7, title: 'Networks', description: null }));
+      await openEdit('7', (req) =>
+        req.flush({
+          id: 7,
+          title: 'Networks',
+          description: null,
+          bannerColor: null,
+          bannerImageUrl: null,
+        }),
+      );
       await submit();
       http.expectOne(`${base}/7`).flush(null, { status: 500, statusText: 'Server Error' });
       await settle();
