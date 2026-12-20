@@ -1,8 +1,9 @@
 using System.ComponentModel.DataAnnotations;
+using CourseCatalog.Api.Models;
 
 namespace CourseCatalog.Api.Dtos;
 
-public sealed class CourseInputDto
+public sealed class CourseInputDto : IValidatableObject
 {
     private string _title = string.Empty;
 
@@ -17,4 +18,17 @@ public sealed class CourseInputDto
 
     [StringLength(500)]
     public string? Description { get; set; }
+
+    // Null or one of lilac, blush, sage, sand, sky, butter. PUT is a full replace, so null clears it.
+    public string? BannerColor { get; set; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (!BannerColors.IsValid(BannerColor))
+        {
+            yield return new ValidationResult(
+                "Banner colour must be one of: lilac, blush, sage, sand, sky, butter.",
+                [nameof(BannerColor)]);
+        }
+    }
 }

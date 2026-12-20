@@ -97,6 +97,9 @@ Stage 1b decisions (additive; the stage 1 endpoints keep working unchanged):
   * Serve read-only from /uploads (static files). No directory listing.
   * Delete the old file when a banner is replaced or removed, and when the course is deleted.
   * Order: write the new file, update the row, then delete the old file. If the database step fails, delete the new file.
+* Stage 1b API decisions (step 13): static files are mounted at `/uploads/banners` only (not all of `/uploads`), so stage 1c's `uploads/posts` is never served. A JPEG is always saved as `.jpg` (the client may send `.jpg` or `.jpeg`). DELETE banner removes the photo only; the colour stays as the fallback, and it is 204 even if there is no photo.
+  Upload 400 errors come back as ProblemDetails with the message under the field `file` ("Photo must be 2 MB or smaller.", "Use a PNG, JPEG or WebP image.", "The file is empty."). Unknown course id is checked first (404). A disk write or read failure returns a 500 ProblemDetails ("Upload failed") with no path.
+  If deleting the old file fails after the row is saved, it is logged (file name only) and the request still succeeds. `UploadService` plus `UploadRules` are the shared upload code: stage 1c adds its own `UploadRules`, the banner rules must not change.
 * A course with both a photo and a colour shows the photo; the colour is the fallback.
 * Banner success toast is "Changes saved". No new success wording.
 * Swatches use design tokens. lilac, blush, sage and sand map to the existing tints 1 to 4; sky and butter are two new tokens added in stage 1b.
@@ -183,7 +186,8 @@ All tokens live in `web/src/styles.scss`. Screens and components use only these 
 * Step 12 (break-it pass and clean up): found and fixed one break by reading the code: `/courses/99999999999999999999` and its `/edit` twin called the API with a number too big for `int` and showed a raw validation message. Now they show "That course no longer exists." with no API call (guard in `course-detail-page.ts` and `course-form-page.ts`, specs in both). Everything else in the break-it list is covered by code that already guards it (see `docs/Test_Matrix.md` section 4). Removed `/design-preview`: `web/src/app/pages/`, its route in `app.routes.ts`, and the Toast demo buttons that lived on that page. README rewritten (prerequisites, create the database, run the API, run Angular, run tests). Not done: walking every button in a browser, stopping the API mid-use, 360px and keyboard passes. Those need your machine.
 * Production `ng build` not run (needs internet for the font link).
 * Stage 1c planned (docs only, 2026-12-20): decisions for the course workspace (topics, posts, files, Files tab, toast wording, upload rules) are in section 4 and in Project_Plan.md. No code written. It starts after the `stage-1b-complete` tag.
-* Next up: you walk the button inventory in `docs/Test_Matrix.md` section 3 against the real API (the Angular app has only been tested with a mocked API so far), then fix anything that fails. After that, commit and tag `stage-1-complete`.
+* Step 13 (stage 1b API, 2026-12-20): written, **not compiled and not run** (no .NET SDK where I work). `Course` has `BannerColor` and `BannerImagePath`; `CourseDto` has `bannerColor` and `bannerImageUrl`; `CourseInputDto` has `bannerColor` (null or one of the six names, else 400). New `Services/UploadService.cs` and `Services/UploadRules.cs` (extension and signature checks, 2 MB, GUID save, safe delete). `PUT` and `DELETE /api/courses/{id}/banner` added to `CoursesController`; course delete also removes the file. `Program.cs` registers the service, creates `uploads/banners` and serves it read-only at `/uploads/banners`. `.gitignore` ignores the folder's contents. The migration `AddCourseBanner` is generated on your machine by the check block (not in the zip). Angular untouched.
+* Next up: run the step 13 check block, then test the banner endpoints by hand (good PNG, JPEG and WebP; over 2 MB; an SVG; a text file renamed to .png; unknown id; replace; remove; delete the course) and confirm the files appear and disappear in `uploads/banners`. The stage 1 button walk against the real API (`docs/Test_Matrix.md` section 3) and the `stage-1-complete` tag are still yours to confirm (`git tag`).
 
 ## 6. Next
 
@@ -200,7 +204,11 @@ All tokens live in `web/src/styles.scss`. Screens and components use only these 
   * [x] Remove `/design-preview`
   * [ ] Check that every visible button works in a browser against the real API (you). API tests already pass.
   * [ ] Stage 1 checklist passes, README and handoff updated, tag `stage-1-complete`
-* [ ] Stage 1b (banners): migration, upload and delete endpoints, form swatches and photo picker, banner on cards and detail, checklist, tag `stage-1b-complete`
+* [ ] Stage 1b (banners), one commit each:
+  * [x] API: model, DTOs, migration `AddCourseBanner`, banner upload and delete endpoints, `UploadService`, static files (code written, not run; you run the migration and test by hand)
+  * [ ] API tests: banner requests in `docs/api-tests.http`, bad-file cases, results noted
+  * [ ] Angular: model and `CourseService` banner methods (prefix the API host onto `bannerImageUrl`), form swatches and photo picker, banner on cards and detail, error states
+  * [ ] Stage 1b checklist passes, tag `stage-1b-complete`
 * [ ] Stage 1c (course workspace), decided; starts after `stage-1b-complete`. One commit each, in this order:
   * [ ] Data model: Topic, Post, PostFile, migration, one shared upload service (banners keep working; re-run the banner requests)
   * [ ] Topics endpoints and API tests
@@ -221,6 +229,12 @@ All tokens live in `web/src/styles.scss`. Screens and components use only these 
 * Stage 1 test rows have no owner and must be deleted before the stage 2 migration.
 * The Angular app is not verified against the real API in a browser yet. The API itself passed its manual tests; every green Angular result is from unit tests with a mocked API.
 * Toast wording is fixed: "Course added", "Changes saved", "Course deleted". Do not invent variants.
+* Step 13 C# is not compiled or run: expect to paste back build errors. The migration is generated by `dotnet ef migrations add AddCourseBanner` on your machine; check it adds only the two nullable columns before `database update`.
+* Bodies over Kestrel's default 30 MB limit get a 413 from the server before our 2 MB check (400) can run. Between 2 MB and 30 MB the API returns 400.
+* Two uploads to the same course at the same moment can leave one orphaned file (no concurrency token). Accepted for this scope.
+* `bannerImageUrl` is a relative path (`/uploads/banners/<guid>.<ext>`). Angular must prefix the API host (`environment.apiUrl`), because the page runs on port 4200.
+* An old file that cannot be deleted after a successful save is only logged, so it stays on disk. A course whose row is deleted behaves the same.
+* `uploads/banners/.gitkeep` is created by a PowerShell line, not shipped in the zip (zips never contain `uploads`).
 
 * Stage 1c links open third-party sites. The server never fetches them, the app only shows them as text and opens them in a new tab with `noopener noreferrer`; the destination is outside our control.
 * Stage 1c uploads accept videos up to 50 MB. A large upload can time out or fill the disk; test with small files first, and do not commit test videos.

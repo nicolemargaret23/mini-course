@@ -1,6 +1,7 @@
 using CourseCatalog.Api.Data;
 using CourseCatalog.Api.Dtos;
 using CourseCatalog.Api.Models;
+using CourseCatalog.Api.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,16 +9,19 @@ namespace CourseCatalog.Api.Controllers;
 
 [ApiController]
 [Route("api/courses")]
-public class CoursesController(AppDbContext db) : ControllerBase
+public class CoursesController(AppDbContext db, UploadService uploads) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType<List<CourseDto>>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<List<CourseDto>>> GetAll(CancellationToken ct) =>
-        await db.Courses
+    public async Task<ActionResult<List<CourseDto>>> GetAll(CancellationToken ct)
+    {
+        var courses = await db.Courses
             .AsNoTracking()
             .OrderBy(c => c.Id)
-            .Select(c => new CourseDto(c.Id, c.Title, c.Description))
             .ToListAsync(ct);
+
+        return courses.Select(ToDto).ToList();
+    }
 
     [HttpGet("{id:int}")]
     [ProducesResponseType<CourseDto>(StatusCodes.Status200OK)]
@@ -26,11 +30,9 @@ public class CoursesController(AppDbContext db) : ControllerBase
     {
         var course = await db.Courses
             .AsNoTracking()
-            .Where(c => c.Id == id)
-            .Select(c => new CourseDto(c.Id, c.Title, c.Description))
-            .FirstOrDefaultAsync(ct);
+            .FirstOrDefaultAsync(c => c.Id == id, ct);
 
-        return course is null ? NotFoundProblem(id) : course;
+        return course is null ? NotFoundProblem(id) : ToDto(course);
     }
 
     [HttpPost]
@@ -38,12 +40,16 @@ public class CoursesController(AppDbContext db) : ControllerBase
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<CourseDto>> Create(CourseInputDto input, CancellationToken ct)
     {
-        var course = new Course { Title = input.Title, Description = input.Description };
+        var course = new Course
+        {
+            Title = input.Title,
+            Description = input.Description,
+            BannerColor = input.BannerColor,
+        };
         db.Courses.Add(course);
         await db.SaveChangesAsync(ct);
 
-        var dto = new CourseDto(course.Id, course.Title, course.Description);
-        return CreatedAtAction(nameof(GetById), new { id = course.Id }, dto);
+        return CreatedAtAction(nameof(GetById), new { id = course.Id }, ToDto(course));
     }
 
     [HttpPut("{id:int}")]
@@ -55,8 +61,10 @@ public class CoursesController(AppDbContext db) : ControllerBase
         var course = await db.Courses.FindAsync([id], ct);
         if (course is null) return NotFoundProblem(id);
 
+        // Full replace of the editable fields. The photo (BannerImagePath) is only changed by the banner endpoints.
         course.Title = input.Title;
         course.Description = input.Description;
+        course.BannerColor = input.BannerColor;
         await db.SaveChangesAsync(ct);
 
         return NoContent();
@@ -70,15 +78,104 @@ public class CoursesController(AppDbContext db) : ControllerBase
         var course = await db.Courses.FindAsync([id], ct);
         if (course is null) return NotFoundProblem(id);
 
+        var bannerFile = course.BannerImagePath;
         db.Courses.Remove(course);
         await db.SaveChangesAsync(ct);
 
+        // The row is gone; a file that cannot be removed is logged, not reported.
+        uploads.TryDelete(UploadFolders.Banners, bannerFile);
+
         return NoContent();
     }
+
+    /// <summary>Sets or replaces the course photo. Multipart form, field "file": PNG, JPEG or WebP, up to 2 MB.</summary>
+    [HttpPut("{id:int}/banner")]
+    [ProducesResponseType<CourseDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError)]
+    public async Task<ActionResult<CourseDto>> UploadBanner(
+        int id, [FromForm(Name = "file")] IFormFile? file, CancellationToken ct)
+    {
+        var course = await db.Courses.FindAsync([id], ct);
+        if (course is null) return NotFoundProblem(id);
+
+        if (file is null) return FileProblem(UploadRules.Banner.WrongTypeMessage);
+
+        string newName;
+        try
+        {
+            var check = await uploads.CheckAsync(file, UploadRules.Banner, ct);
+            if (check.Error is not null) return FileProblem(check.Error);
+
+            // 1. Write the new file.
+            newName = await uploads.SaveAsync(file, check.Extension!, UploadFolders.Banners, ct);
+        }
+        catch (UploadStorageException)
+        {
+            return StorageProblem();
+        }
+
+        // 2. Update the row. If this fails, remove the file we just wrote.
+        var oldName = course.BannerImagePath;
+        course.BannerImagePath = newName;
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch
+        {
+            uploads.TryDelete(UploadFolders.Banners, newName);
+            throw;
+        }
+
+        // 3. Remove the old file (best effort: the change is already saved).
+        uploads.TryDelete(UploadFolders.Banners, oldName);
+
+        return ToDto(course);
+    }
+
+    /// <summary>Removes the course photo and its file. The colour, if any, stays as the fallback.</summary>
+    [HttpDelete("{id:int}/banner")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeleteBanner(int id, CancellationToken ct)
+    {
+        var course = await db.Courses.FindAsync([id], ct);
+        if (course is null) return NotFoundProblem(id);
+
+        var oldName = course.BannerImagePath;
+        if (oldName is not null)
+        {
+            course.BannerImagePath = null;
+            await db.SaveChangesAsync(ct);
+            uploads.TryDelete(UploadFolders.Banners, oldName);
+        }
+
+        return NoContent();
+    }
+
+    private static CourseDto ToDto(Course c) =>
+        new(c.Id, c.Title, c.Description, c.BannerColor,
+            c.BannerImagePath is null ? null : $"{UploadFolders.BannersUrlPath}/{c.BannerImagePath}");
 
     private ObjectResult NotFoundProblem(int id) =>
         Problem(
             statusCode: StatusCodes.Status404NotFound,
             title: "Course not found",
             detail: $"No course with id {id} exists.");
+
+    // 400 with the message under the "file" field, same shape as the automatic validation errors.
+    private ActionResult FileProblem(string message)
+    {
+        ModelState.AddModelError("file", message);
+        return ValidationProblem(ModelState);
+    }
+
+    // 500 with fixed wording. Never includes a path or an exception message.
+    private ObjectResult StorageProblem() =>
+        Problem(
+            statusCode: StatusCodes.Status500InternalServerError,
+            title: "Upload failed",
+            detail: "The file could not be saved. Please try again.");
 }
