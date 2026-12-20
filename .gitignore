@@ -495,3 +495,6 @@ appsettings.*.local.json
 # Uploaded banner photos (stage 1b). Keep the folder, ignore its contents.
 api/CourseCatalog.Api/uploads/banners/*
 !api/CourseCatalog.Api/uploads/banners/.gitkeep
+
+# Oversize test file for api-tests.http request 26 (generated, not committed).
+docs/test-files/too-large.png

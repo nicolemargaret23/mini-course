@@ -84,26 +84,54 @@ Expected: 404 `ProblemDetails`.
 
 ### 13. dbo.Courses in SSMS
 
-```
-`SELECT * FROM dbo.Courses` after the update. The row shows the new title and description from the PUT, so the create and the update were both stored. The rejected requests (7 to 9) added no rows.
-```
+\`SELECT \* FROM dbo.Courses\` after the update. The row shows the new title and description from the PUT, so the create and the update were both stored. The rejected requests (7 to 9) added no rows.
 
 ![Courses table in SSMS](screenshots/13-ssms-courses.png)
 
+## Banner photo (stage 1b extra)
+
+The banner is our own extra, not part of the exercise. Requests 12 to 29 in [`api-tests.http`](api-tests.http) cover the banner rules.
+
+### 14. Upload a PNG (api-tests.http request 15)
+
+Expected: 200 and a `bannerImageUrl` ending in `.png`.
+
+![Upload banner](screenshots/14-banner-upload-200.png)
+
+### 15. Replacing a photo removes the old file (request 18)
+
+Request 17 uploaded a JPEG over the PNG. Then GET on the first PNG url. Expected: 404.
+
+![Old photo gone](screenshots/15-banner-replace-old-404.png)
+
+### 16. A wrong file is rejected (request 20)
+
+A text file renamed to `.png`, sent as `image/png`. Expected: 400 `ProblemDetails` with an error under `file`.
+
+![Bad file rejected](screenshots/16-banner-bad-file-400.png)
+
+### 17. Deleting the photo removes the file (request 26)
+
+Request 25 (DELETE banner) returned 204. Then GET on the WebP url. Expected: 404.
+
+![File gone after delete](screenshots/17-banner-delete-file-gone-404.png)
+
 ## Summary
 
-| #  | Test           | Expected       | Result |
-| -- | -------------- | -------------- | ------ |
-| 2  | List           | 200            | Pass   |
-| 3  | Create         | 201 + Location | Pass   |
-| 4  | Get by id      | 200            | Pass   |
-| 5  | Update         | 204            | Pass   |
-| 6  | Delete         | 204            | Pass   |
-| 7  | Blank title    | 400            | Pass   |
-| 8  | 2-char title   | 400            | Pass   |
-| 9  | 101-char title | 400            | Pass   |
-| 10 | GET 99999      | 404            | Pass   |
-| 11 | PUT 99999      | 404            | Pass   |
-| 12 | DELETE 99999   | 404            | Pass   |
-
-
+| #  | Test                    | Expected       | Result |
+| -- | ----------------------- | -------------- | ------ |
+| 2  | List                    | 200            | Pass   |
+| 3  | Create                  | 201 + Location | Pass   |
+| 4  | Get by id               | 200            | Pass   |
+| 5  | Update                  | 204            | Pass   |
+| 6  | Delete                  | 204            | Pass   |
+| 7  | Blank title             | 400            | Pass   |
+| 8  | 2-char title            | 400            | Pass   |
+| 9  | 101-char title          | 400            | Pass   |
+| 10 | GET 99999               | 404            | Pass   |
+| 11 | PUT 99999               | 404            | Pass   |
+| 12 | DELETE 99999            | 404            | Pass   |
+| 14 | Banner upload (PNG)     | 200            | Pass   |
+| 15 | Old photo after replace | 404            | Pass   |
+| 16 | Text file renamed .png  | 400            | Pass   |
+| 17 | Photo file after delete | 404            | Pass   |

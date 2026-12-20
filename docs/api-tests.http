@@ -77,3 +77,186 @@ Content-Type: application/json
 
 ### 11. DELETE a course that does not exist (404)
 DELETE {{host}}/api/courses/99999
+
+
+### =====================================================================
+### Stage 1b: banner colour and photo upload (requests 12 to 29)
+### Run these top to bottom: later requests use the ids and urls saved by earlier ones.
+### Before request 21, create the oversize file once (PowerShell, repo root). It is gitignored:
+###   [IO.File]::WriteAllBytes("docs\test-files\too-large.png", (New-Object byte[] (2MB + 1)))
+### To look at the disk at any point (PowerShell, repo root):
+###   Get-ChildItem api\CourseCatalog.Api\uploads\banners
+### Small test images live in docs/test-files/. Paths below are relative to this file.
+### =====================================================================
+
+### ---------- Banner colour ----------
+
+### 12. POST a course with bannerColor "purple" (400, error under bannerColor)
+POST {{host}}/api/courses
+Content-Type: application/json
+
+{
+  "title": "Banner colour course",
+  "description": "purple is not allowed.",
+  "bannerColor": "purple"
+}
+
+### 13. POST a course with bannerColor "sage" (201, body has bannerColor "sage" and bannerImageUrl null)
+# @name bannerCourse
+POST {{host}}/api/courses
+Content-Type: application/json
+
+{
+  "title": "Banner colour course",
+  "description": "Used for the photo tests below.",
+  "bannerColor": "sage"
+}
+
+###
+@bannerId = {{bannerCourse.response.body.$.id}}
+
+### 14. PUT bannerColor "purple" (400, error under bannerColor)
+PUT {{host}}/api/courses/{{bannerId}}
+Content-Type: application/json
+
+{
+  "title": "Banner colour course",
+  "description": "purple is not allowed.",
+  "bannerColor": "purple"
+}
+
+### ---------- Photo upload: good files and replace ----------
+
+### 15. Upload a PNG (200, bannerImageUrl ends with .png). uploads/banners holds 1 file.
+# @name uploadPng
+PUT {{host}}/api/courses/{{bannerId}}/banner
+Content-Type: multipart/form-data; boundary=BannerBoundary
+
+--BannerBoundary
+Content-Disposition: form-data; name="file"; filename="banner-a.png"
+Content-Type: image/png
+
+< ./test-files/banner-a.png
+--BannerBoundary--
+
+###
+@urlPng = {{uploadPng.response.body.$.bannerImageUrl}}
+
+### 16. Fetch the PNG from the static folder (200, image/png)
+GET {{host}}{{urlPng}}
+
+### 17. Upload a JPEG: replaces the PNG (200, bannerImageUrl ends with .jpg). Still 1 file.
+PUT {{host}}/api/courses/{{bannerId}}/banner
+Content-Type: multipart/form-data; boundary=BannerBoundary
+
+--BannerBoundary
+Content-Disposition: form-data; name="file"; filename="banner-b.jpg"
+Content-Type: image/jpeg
+
+< ./test-files/banner-b.jpg
+--BannerBoundary--
+
+### 18. The first photo's file is gone (404)
+GET {{host}}{{urlPng}}
+
+### 19. Upload a WebP: replaces the JPEG (200, bannerImageUrl ends with .webp). Still 1 file.
+# @name uploadWebp
+PUT {{host}}/api/courses/{{bannerId}}/banner
+Content-Type: multipart/form-data; boundary=BannerBoundary
+
+--BannerBoundary
+Content-Disposition: form-data; name="file"; filename="banner-c.webp"
+Content-Type: image/webp
+
+< ./test-files/banner-c.webp
+--BannerBoundary--
+
+###
+@urlWebp = {{uploadWebp.response.body.$.bannerImageUrl}}
+
+### ---------- Photo upload: rejected files and unknown id (the WebP must stay) ----------
+
+### 20. A text file renamed to .png, sent as image/png (400, error under file)
+PUT {{host}}/api/courses/{{bannerId}}/banner
+Content-Type: multipart/form-data; boundary=BannerBoundary
+
+--BannerBoundary
+Content-Disposition: form-data; name="file"; filename="not-an-image.png"
+Content-Type: image/png
+
+< ./test-files/not-an-image.png
+--BannerBoundary--
+
+### 21. A file over 2 MB (400, "Photo must be 2 MB or smaller."). Needs docs/test-files/too-large.png, see the top of this section.
+PUT {{host}}/api/courses/{{bannerId}}/banner
+Content-Type: multipart/form-data; boundary=BannerBoundary
+
+--BannerBoundary
+Content-Disposition: form-data; name="file"; filename="too-large.png"
+Content-Type: image/png
+
+< ./test-files/too-large.png
+--BannerBoundary--
+
+### 22. No file part at all (400, error under file)
+PUT {{host}}/api/courses/{{bannerId}}/banner
+Content-Type: multipart/form-data; boundary=BannerBoundary
+
+--BannerBoundary
+Content-Disposition: form-data; name="note"
+
+there is no file in this request
+--BannerBoundary--
+
+### 23. An SVG (400, "Use a PNG, JPEG or WebP image.")
+PUT {{host}}/api/courses/{{bannerId}}/banner
+Content-Type: multipart/form-data; boundary=BannerBoundary
+
+--BannerBoundary
+Content-Disposition: form-data; name="file"; filename="icon.svg"
+Content-Type: image/svg+xml
+
+< ./test-files/icon.svg
+--BannerBoundary--
+
+### 24. Upload a valid PNG to course 99999 (404)
+PUT {{host}}/api/courses/99999/banner
+Content-Type: multipart/form-data; boundary=BannerBoundary
+
+--BannerBoundary
+Content-Disposition: form-data; name="file"; filename="banner-a.png"
+Content-Type: image/png
+
+< ./test-files/banner-a.png
+--BannerBoundary--
+
+### ---------- Remove the photo ----------
+
+### 25. DELETE the banner (204). uploads/banners is now empty.
+DELETE {{host}}/api/courses/{{bannerId}}/banner
+
+### 26. The WebP's file is gone (404)
+GET {{host}}{{urlWebp}}
+
+### ---------- Deleting a course removes its photo ----------
+
+### 27. Upload a PNG again (200). uploads/banners holds 1 file.
+# @name uploadPng2
+PUT {{host}}/api/courses/{{bannerId}}/banner
+Content-Type: multipart/form-data; boundary=BannerBoundary
+
+--BannerBoundary
+Content-Disposition: form-data; name="file"; filename="banner-a.png"
+Content-Type: image/png
+
+< ./test-files/banner-a.png
+--BannerBoundary--
+
+###
+@urlPng2 = {{uploadPng2.response.body.$.bannerImageUrl}}
+
+### 28. DELETE the course (204). uploads/banners is empty again.
+DELETE {{host}}/api/courses/{{bannerId}}
+
+### 29. The photo's file is gone (404)
+GET {{host}}{{urlPng2}}
