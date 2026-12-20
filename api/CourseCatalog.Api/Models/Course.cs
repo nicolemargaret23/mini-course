@@ -20,4 +20,8 @@ public class Course
     // Stored file name only (<guid>.<ext>) inside uploads/banners. Never sent to clients.
     [MaxLength(100)]
     public string? BannerImagePath { get; set; }
+
+    // UTC time the course was deleted, or null. A course with a value here is hidden from every endpoint
+    // while its files are removed; CourseDeletionService then deletes the row (or finishes it at the next start).
+    public DateTime? DeletedAt { get; set; }
 }

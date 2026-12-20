@@ -23,15 +23,34 @@ builder.Services.AddDbContext<AppDbContext>(options =>
         ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.")));
 
 builder.Services.AddSingleton<UploadService>();
+builder.Services.AddScoped<CourseDeletionService>();
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
-// Uploaded banner photos live in uploads/banners (gitignored); create the folder if it is missing.
+// Uploaded files live in uploads/banners and uploads/posts (gitignored); create the folders if they are missing.
+// Only banners are served as static files. Post files are served by a controller only.
 var uploads = app.Services.GetRequiredService<UploadService>();
 uploads.EnsureFolder(UploadFolders.Banners);
+uploads.EnsureFolder(UploadFolders.Posts);
+
+// Finish any course delete that was interrupted (hidden but not yet removed). Never stops the API from starting.
+try
+{
+    using var scope = app.Services.CreateScope();
+    var cleanup = scope.ServiceProvider.GetRequiredService<CourseDeletionService>();
+    var finished = await cleanup.SweepAsync(CancellationToken.None);
+    if (finished > 0)
+    {
+        app.Logger.LogInformation("Finished deleting {Count} course(s) left over from an earlier run.", finished);
+    }
+}
+catch (Exception ex)
+{
+    app.Logger.LogWarning(ex, "Could not check for interrupted course deletes. Is the database up to date?");
+}
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

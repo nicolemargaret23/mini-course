@@ -9,7 +9,7 @@ namespace CourseCatalog.Api.Controllers;
 
 [ApiController]
 [Route("api/courses")]
-public class CoursesController(AppDbContext db, UploadService uploads) : ControllerBase
+public class CoursesController(AppDbContext db, UploadService uploads, CourseDeletionService deletion) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType<List<CourseDto>>(StatusCodes.Status200OK)]
@@ -17,6 +17,7 @@ public class CoursesController(AppDbContext db, UploadService uploads) : Control
     {
         var courses = await db.Courses
             .AsNoTracking()
+            .Where(c => c.DeletedAt == null)
             .OrderBy(c => c.Id)
             .ToListAsync(ct);
 
@@ -30,7 +31,7 @@ public class CoursesController(AppDbContext db, UploadService uploads) : Control
     {
         var course = await db.Courses
             .AsNoTracking()
-            .FirstOrDefaultAsync(c => c.Id == id, ct);
+            .FirstOrDefaultAsync(c => c.Id == id && c.DeletedAt == null, ct);
 
         return course is null ? NotFoundProblem(id) : ToDto(course);
     }
@@ -58,7 +59,7 @@ public class CoursesController(AppDbContext db, UploadService uploads) : Control
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Update(int id, CourseInputDto input, CancellationToken ct)
     {
-        var course = await db.Courses.FindAsync([id], ct);
+        var course = await FindActiveAsync(id, ct);
         if (course is null) return NotFoundProblem(id);
 
         // Full replace of the editable fields. The photo (BannerImagePath) is only changed by the banner endpoints.
@@ -75,15 +76,10 @@ public class CoursesController(AppDbContext db, UploadService uploads) : Control
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
     {
-        var course = await db.Courses.FindAsync([id], ct);
-        if (course is null) return NotFoundProblem(id);
-
-        var bannerFile = course.BannerImagePath;
-        db.Courses.Remove(course);
-        await db.SaveChangesAsync(ct);
-
-        // The row is gone; a file that cannot be removed is logged, not reported.
-        uploads.TryDelete(UploadFolders.Banners, bannerFile);
+        // Hide the course, delete its files (posts, then banner), then delete the rows.
+        // A file or row that cannot be removed keeps the course hidden; it is finished at the next API start.
+        var deleted = await deletion.DeleteAsync(id, ct);
+        if (!deleted) return NotFoundProblem(id);
 
         return NoContent();
     }
@@ -97,7 +93,7 @@ public class CoursesController(AppDbContext db, UploadService uploads) : Control
     public async Task<ActionResult<CourseDto>> UploadBanner(
         int id, [FromForm(Name = "file")] IFormFile? file, CancellationToken ct)
     {
-        var course = await db.Courses.FindAsync([id], ct);
+        var course = await FindActiveAsync(id, ct);
         if (course is null) return NotFoundProblem(id);
 
         if (file is null) return FileProblem(UploadRules.Banner.WrongTypeMessage);
@@ -141,7 +137,7 @@ public class CoursesController(AppDbContext db, UploadService uploads) : Control
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteBanner(int id, CancellationToken ct)
     {
-        var course = await db.Courses.FindAsync([id], ct);
+        var course = await FindActiveAsync(id, ct);
         if (course is null) return NotFoundProblem(id);
 
         var oldName = course.BannerImagePath;
@@ -154,6 +150,10 @@ public class CoursesController(AppDbContext db, UploadService uploads) : Control
 
         return NoContent();
     }
+
+    // A course that is being deleted (DeletedAt set) counts as not found everywhere.
+    private Task<Course?> FindActiveAsync(int id, CancellationToken ct) =>
+        db.Courses.FirstOrDefaultAsync(c => c.Id == id && c.DeletedAt == null, ct);
 
     private static CourseDto ToDto(Course c) =>
         new(c.Id, c.Title, c.Description, c.BannerColor,

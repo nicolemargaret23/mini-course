@@ -496,5 +496,9 @@ appsettings.*.local.json
 api/CourseCatalog.Api/uploads/banners/*
 !api/CourseCatalog.Api/uploads/banners/.gitkeep
 
+# Uploaded post files (stage 1c). Keep the folder, ignore its contents. Never served statically.
+api/CourseCatalog.Api/uploads/posts/*
+!api/CourseCatalog.Api/uploads/posts/.gitkeep
+
 # Oversize test file for api-tests.http request 26 (generated, not committed).
 docs/test-files/too-large.png
