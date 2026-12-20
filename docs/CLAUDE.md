@@ -206,11 +206,11 @@ All tokens live in `web/src/styles.scss`. Screens and components use only these 
   * [x] Remove `/design-preview`
   * [x] Check that every visible button works in a browser against the real API (you). API tests already pass.
   * [x] Stage 1 checklist passes, README and handoff updated, tag `stage-1-complete`
-* [ ] Stage 1b (banners), one commit each:
+* [x] Stage 1b (banners), one commit each:
   * [x] API: model, DTOs, migration `AddCourseBanner`, banner upload and delete endpoints, `UploadService`, static files (code written, not run; you run the migration and test by hand)
   * [x] API tests: requests 12 to 29 in `docs/api-tests.http` written (not run); you run them and note the results in `docs/api-test-screenshots.md`
   * [x] Angular: model and `CourseService` banner methods (prefix the API host onto `bannerImageUrl`), form swatches and photo picker, banner on cards and detail, error states
-  * [ ] Stage 1b checklist passes, tag `stage-1b-complete` (the Angular rows pass in a browser against a stand-in API, step 15; still to do: requests 1 to 29 against the real API, then the same swatch, photo and error rows once in your browser)
+  * [x] Stage 1b checklist passes, tag `stage-1b-complete`
 * [ ] Stage 1c (course workspace), decided; starts after `stage-1b-complete`. One commit each, in this order:
   * [ ] Data model: Topic, Post, PostFile, migration, one shared upload service (banners keep working; re-run the banner requests)
   * [ ] Topics endpoints and API tests
