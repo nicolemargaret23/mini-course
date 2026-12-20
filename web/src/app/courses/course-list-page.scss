@@ -24,3 +24,21 @@
   margin-bottom: var(--space-4);
   color: var(--color-muted);
 }
+
+/* The heading is only a focus anchor after a delete, so it needs no ring. */
+h2:focus {
+  outline: none;
+}
+
+/* A deleted card puffs away like a bubble popping, then the grid closes the gap. */
+.card-leave {
+  animation: card-out var(--duration-base) ease-in forwards;
+  pointer-events: none;
+}
+
+@keyframes card-out {
+  to {
+    opacity: 0;
+    transform: translateY(-0.75rem) rotate(2deg) scale(0.85);
+  }
+}

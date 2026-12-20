@@ -15,7 +15,7 @@ interface Sparkle {
   tone: 1 | 2 | 3;
 }
 
-/** Decorative page background: candy stripes, floating bubbles, twinkling sparkles. */
+/** Decorative page background: pearly bath tiles, soap bubbles rising, glints of light. */
 @Component({
   selector: 'app-backdrop',
   template: `

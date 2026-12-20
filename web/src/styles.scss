@@ -13,7 +13,7 @@
 
 /*
   Design tokens. Every screen and component uses these and nothing else.
-  Mood: whimsical scrapbook. Candy stripes, blush cream, cocoa text, one plum accent,
+  Mood: whimsical bathroom. Pearly square tiles, soap bubbles, blush cream, cocoa text, one plum accent,
   springy motion. Documented in docs/CLAUDE.md (section 4b).
 */
 :root {
@@ -37,8 +37,9 @@
   --color-tint-4: #f1e3c8;
 
   /* Backdrop (decorative only, never behind small text without a surface) */
-  --color-stripe-a: #fcebef;
-  --color-stripe-b: #fff8f6;
+  --color-tile-a: #fdf1ee;
+  --color-tile-b: #fbe6e6;
+  --color-grout: #ecd9d6;
   --color-bubble: #ffffff;
   --color-sparkle-1: #f2b8c6;
   --color-sparkle-2: #e8c872;

@@ -1,4 +1,4 @@
-<h2 class="visually-hidden">Courses</h2>
+<h2 #heading class="visually-hidden" tabindex="-1">Courses</h2>
 
 @if (loading()) {
   <app-loading-state />
@@ -57,8 +57,34 @@
           [link]="['/courses', course.id]"
           [style.--i]="i"
           (edit)="edit(course)"
+          (delete)="askDelete(course)"
+          (animate.leave)="onLeave($event, course.id)"
         />
       }
     </div>
   }
 }
+
+<app-dialog [heading]="confirmHeading()" [(open)]="confirmOpen" [dismissible]="!deleting()">
+  <p>This cannot be undone.</p>
+  <button
+    appButton
+    dialogAction
+    variant="secondary"
+    type="button"
+    [disabled]="deleting()"
+    (click)="cancelDelete()"
+  >
+    Cancel
+  </button>
+  <button
+    appButton
+    dialogAction
+    variant="danger"
+    type="button"
+    [disabled]="deleting()"
+    (click)="confirmDelete()"
+  >
+    {{ deleting() ? 'Deleting…' : 'Delete' }}
+  </button>
+</app-dialog>

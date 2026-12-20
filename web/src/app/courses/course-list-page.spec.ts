@@ -14,6 +14,18 @@ const rows: Course[] = [
 ];
 
 describe('CourseListPage', () => {
+  // jsdom has no <dialog> methods, so stub them where missing (same as dialog.spec.ts).
+  beforeAll(() => {
+    const proto = HTMLDialogElement.prototype;
+    proto.showModal ??= function (this: HTMLDialogElement) {
+      this.setAttribute('open', '');
+    };
+    proto.close ??= function (this: HTMLDialogElement) {
+      this.removeAttribute('open');
+      this.dispatchEvent(new Event('close'));
+    };
+  });
+
   let fixture: ComponentFixture<CourseListPage>;
   let http: HttpTestingController;
   let el: HTMLElement;
@@ -81,7 +93,8 @@ describe('CourseListPage', () => {
     expect(el.querySelector('app-error-banner')?.textContent).toContain(
       'Cannot reach the server. Is the API running?',
     );
-    expect(toasts.toasts().at(-1)?.kind).toBe('error');
+    // The banner carries this failure, so there must be no toast as well.
+    expect(toasts.toasts()).toHaveLength(0);
 
     (el.querySelector('app-error-banner button') as HTMLButtonElement).click();
     await settle();
@@ -127,5 +140,211 @@ describe('CourseListPage', () => {
     await respond(rows);
     expect(el.querySelector('label[for="course-search"]')?.textContent).toContain('Search courses');
     expect(el.querySelector('label[for="course-sort"]')?.textContent).toContain('Sort by');
+  });
+
+  describe('deleting', () => {
+    let toasts: ToastService;
+
+    const dialog = () => el.querySelector('dialog') as HTMLDialogElement;
+    const dialogButton = (label: string) =>
+      Array.from(dialog().querySelectorAll('button')).find((b) =>
+        b.textContent?.trim().startsWith(label),
+      ) as HTMLButtonElement;
+    const cardDeleteButton = (title: string) =>
+      el.querySelector(`app-course-card button[aria-label="Delete ${title}"]`) as HTMLButtonElement;
+    const ask = async (title: string) => {
+      cardDeleteButton(title).click();
+      await settle();
+    };
+    const lastToast = () => toasts.toasts().at(-1);
+
+    beforeEach(async () => {
+      toasts = TestBed.inject(ToastService);
+      await respond(rows);
+    });
+
+    it('opens the confirm dialog for the card that was clicked', async () => {
+      expect(dialog().open).toBe(false);
+      await ask('Web Development');
+
+      expect(dialog().open).toBe(true);
+      expect(dialog().querySelector('h2')?.textContent).toContain('Delete Web Development?');
+      expect(dialog().textContent).toContain('This cannot be undone.');
+      expect(dialogButton('Cancel')).toBeTruthy();
+      expect(dialogButton('Delete').getAttribute('data-variant')).toBe('danger');
+    });
+
+    it('Cancel closes the dialog and sends nothing', async () => {
+      await ask('Web Development');
+      dialogButton('Cancel').click();
+      await settle();
+
+      expect(dialog().open).toBe(false);
+      expect(titles()).toHaveLength(3);
+      expect(toasts.toasts()).toHaveLength(0);
+    });
+
+    it('disables both buttons and blocks Esc while the request runs', async () => {
+      await ask('Web Development');
+      dialogButton('Delete').click();
+      await settle();
+
+      expect(dialogButton('Cancel').disabled).toBe(true);
+      expect(dialogButton('Deleting').disabled).toBe(true);
+      const esc = new Event('cancel', { cancelable: true });
+      dialog().dispatchEvent(esc);
+      expect(esc.defaultPrevented).toBe(true);
+      expect(dialog().open).toBe(true);
+
+      http
+        .expectOne(`${environment.apiUrl}/2`)
+        .flush(null, { status: 204, statusText: 'No Content' });
+      await settle();
+    });
+
+    it('on success removes the card, closes the dialog and toasts "Course deleted"', async () => {
+      await ask('Web Development');
+      dialogButton('Delete').click();
+      await settle();
+
+      const req = http.expectOne(`${environment.apiUrl}/2`);
+      expect(req.request.method).toBe('DELETE');
+      req.flush(null, { status: 204, statusText: 'No Content' });
+      await settle();
+
+      expect(titles()).toEqual(['Network Administration', 'Intro to Databases']);
+      expect(dialog().open).toBe(false);
+      expect(toasts.toasts()).toHaveLength(1);
+      expect(lastToast()).toMatchObject({ message: 'Course deleted', kind: 'success' });
+      expect(el.querySelector('app-error-banner')).toBeNull();
+      // The Delete button is gone, so focus moves to the page heading instead of the body.
+      expect(document.activeElement).toBe(el.querySelector('h2'));
+    });
+
+    it('shows the empty state after the last course is deleted', async () => {
+      await type('#course-search', 'Intro');
+      await ask('Intro to Databases');
+      dialogButton('Delete').click();
+      await settle();
+      http
+        .expectOne(`${environment.apiUrl}/1`)
+        .flush(null, { status: 204, statusText: 'No Content' });
+      await settle();
+
+      expect(titles()).toEqual([]);
+      expect(el.querySelector('app-empty-state')?.textContent).toContain(
+        'No courses match your search',
+      );
+    });
+
+    it('on 404 removes the card anyway and shows the not-found message as an error toast', async () => {
+      await ask('Web Development');
+      dialogButton('Delete').click();
+      await settle();
+      http
+        .expectOne(`${environment.apiUrl}/2`)
+        .flush(null, { status: 404, statusText: 'Not Found' });
+      await settle();
+
+      expect(titles()).toEqual(['Network Administration', 'Intro to Databases']);
+      expect(dialog().open).toBe(false);
+      expect(toasts.toasts()).toHaveLength(1);
+      expect(lastToast()).toMatchObject({
+        message: 'That course no longer exists.',
+        kind: 'error',
+      });
+      expect(el.querySelector('app-error-banner')).toBeNull();
+    });
+
+    it('on a network error keeps the card, closes the dialog and shows one error toast', async () => {
+      await ask('Web Development');
+      dialogButton('Delete').click();
+      await settle();
+      http.expectOne(`${environment.apiUrl}/2`).error(new ProgressEvent('error'), { status: 0 });
+      await settle();
+
+      expect(titles()).toHaveLength(3);
+      expect(dialog().open).toBe(false);
+      expect(toasts.toasts()).toHaveLength(1);
+      expect(lastToast()).toMatchObject({
+        message: 'Cannot reach the server. Is the API running?',
+        kind: 'error',
+      });
+      expect(el.querySelector('app-error-banner')).toBeNull();
+    });
+
+    it('on a server error keeps the card and shows the generic message', async () => {
+      await ask('Web Development');
+      dialogButton('Delete').click();
+      await settle();
+      http
+        .expectOne(`${environment.apiUrl}/2`)
+        .flush(null, { status: 500, statusText: 'Server Error' });
+      await settle();
+
+      expect(titles()).toHaveLength(3);
+      expect(dialog().open).toBe(false);
+      expect(lastToast()).toMatchObject({
+        message: 'Something went wrong. Please try again.',
+        kind: 'error',
+      });
+
+      // Delete is usable again afterwards.
+      await ask('Web Development');
+      expect(dialogButton('Delete').disabled).toBe(false);
+    });
+
+    // jsdom cannot run CSS animations and Angular skips animate.leave there, so these call the
+    // handler directly, the way Angular does in a browser, after a real delete through the UI.
+    describe('exit animation', () => {
+      type Leave = (event: { target: Element; animationComplete: () => void }, id: number) => void;
+      const onLeave = () =>
+        (fixture.componentInstance as unknown as { onLeave: Leave }).onLeave.bind(
+          fixture.componentInstance,
+        );
+      const deleteWebDevelopment = async () => {
+        await ask('Web Development');
+        dialogButton('Delete').click();
+        await settle();
+        http
+          .expectOne(`${environment.apiUrl}/2`)
+          .flush(null, { status: 204, statusText: 'No Content' });
+        await settle();
+      };
+      const fakeCard = (animations: { finished: Promise<unknown> }[]) => {
+        const target = document.createElement('div');
+        (target as unknown as { getAnimations: () => unknown[] }).getAnimations = () =>
+          target.classList.contains('card-leave') ? animations : [];
+        return target;
+      };
+
+      it('plays the exit class on a deleted card and waits for it to finish', async () => {
+        await deleteWebDevelopment();
+        let finish!: () => void;
+        const target = fakeCard([{ finished: new Promise<void>((r) => (finish = r)) }]);
+        const animationComplete = vi.fn();
+
+        onLeave()({ target, animationComplete }, 2);
+        expect(target.classList.contains('card-leave')).toBe(true);
+        await Promise.resolve();
+        expect(animationComplete).not.toHaveBeenCalled();
+
+        finish();
+        await new Promise((r) => setTimeout(r, 0));
+        expect(animationComplete).toHaveBeenCalledTimes(1);
+      });
+
+      it('does not animate cards that a search hides', async () => {
+        await type('#course-search', 'Packet');
+        expect(titles()).toEqual(['Network Administration']);
+
+        const target = fakeCard([{ finished: new Promise<void>(() => undefined) }]);
+        const animationComplete = vi.fn();
+        onLeave()({ target, animationComplete }, 1);
+
+        expect(target.classList.contains('card-leave')).toBe(false);
+        expect(animationComplete).toHaveBeenCalledTimes(1);
+      });
+    });
   });
 });

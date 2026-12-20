@@ -118,8 +118,8 @@ export class CourseFormPage {
         error: (err: HttpErrorResponse) => {
           const { message } = toApiError(err);
           this.loading.set(false);
+          // The error banner is the feedback here. No toast, so it is not shown twice.
           this.loadError.set({ message, retryable: err.status !== 404 });
-          this.toasts.show(message, 'error');
         },
       });
   }
@@ -164,13 +164,14 @@ export class CourseFormPage {
   private fail(err: HttpErrorResponse): void {
     const { message, fieldErrors } = toApiError(err);
     this.saving.set(false);
-    this.toasts.show(message, 'error');
 
     if (err.status === 404) {
       // Edited course was deleted in the meantime: the form has nothing left to save to.
+      // The banner replaces the form, so no toast for this one.
       this.loadError.set({ message, retryable: false });
       return;
     }
+    this.toasts.show(message, 'error');
     const known: Partial<Record<FieldName, string>> = {};
     for (const name of ['title', 'description'] as const) {
       if (fieldErrors[name]) known[name] = fieldErrors[name];

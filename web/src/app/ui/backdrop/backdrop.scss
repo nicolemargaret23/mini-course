@@ -4,11 +4,18 @@
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
-  background: repeating-linear-gradient(
-    90deg,
-    var(--color-stripe-a) 0 2rem,
-    var(--color-stripe-b) 2rem 4rem
-  );
+  /* One tile is 3rem: grout lines on top, a bevelled highlight, then a soft pearl sheen. */
+  --tile: 3rem;
+  background:
+    linear-gradient(90deg, var(--color-grout) 0 2px, transparent 2px) 0 0 / var(--tile) var(--tile),
+    linear-gradient(0deg, var(--color-grout) 0 2px, transparent 2px) 0 0 / var(--tile) var(--tile),
+    linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--color-bubble) 85%, transparent),
+        transparent 45%
+      )
+      0 0 / var(--tile) var(--tile),
+    linear-gradient(160deg, var(--color-tile-a), var(--color-tile-b) 55%, var(--color-tile-a));
 }
 
 .bubble {

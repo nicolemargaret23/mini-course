@@ -217,7 +217,35 @@ describe('CourseFormPage', () => {
       expect(el.textContent).toContain('That course no longer exists.');
       expect(el.querySelector('form')).toBeNull();
       expect(el.querySelector('a[href="/"]')?.textContent).toContain('Back to courses');
-      expect(lastToast()?.kind).toBe('error');
+      // The banner carries this failure, so there must be no toast as well.
+      expect(toasts.toasts()).toHaveLength(0);
+    });
+
+    it('shows the banner without a toast when the course vanished before Save', async () => {
+      await openEdit('7', (req) => req.flush({ id: 7, title: 'Networks', description: null }));
+      await submit();
+      http.expectOne(`${base}/7`).flush(null, { status: 404, statusText: 'Not Found' });
+      await settle();
+
+      expect(el.querySelector('app-error-banner')?.textContent).toContain(
+        'That course no longer exists.',
+      );
+      expect(el.querySelector('form')).toBeNull();
+      expect(toasts.toasts()).toHaveLength(0);
+    });
+
+    it('shows a server error as a toast and keeps the form', async () => {
+      await openEdit('7', (req) => req.flush({ id: 7, title: 'Networks', description: null }));
+      await submit();
+      http.expectOne(`${base}/7`).flush(null, { status: 500, statusText: 'Server Error' });
+      await settle();
+
+      expect(lastToast()).toMatchObject({
+        message: 'Something went wrong. Please try again.',
+        kind: 'error',
+      });
+      expect(el.querySelector('form')).toBeTruthy();
+      expect(el.querySelector('app-error-banner')).toBeNull();
     });
 
     it('treats a non-numeric id as not found without calling the API', async () => {
