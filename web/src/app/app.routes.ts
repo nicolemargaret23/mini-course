@@ -16,8 +16,7 @@ export const routes: Routes = [
   {
     path: 'courses/:id',
     title: 'Course',
-    data: { heading: 'Course details' },
-    loadComponent: () => import('./courses/placeholder-page').then((m) => m.PlaceholderPage),
+    loadComponent: () => import('./courses/course-detail-page').then((m) => m.CourseDetailPage),
   },
   {
     path: 'courses/:id/edit',
