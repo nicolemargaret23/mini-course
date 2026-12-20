@@ -22,6 +22,7 @@ import { ErrorBanner } from '../ui/error-banner/error-banner';
 import { LoadingState } from '../ui/loading-state/loading-state';
 import { ToastService } from '../ui/toast/toast.service';
 import { toApiError } from './api-error';
+import { bannerImageSrc } from './banner.utils';
 import { filterCourses, SortKey, sortCourses } from './course-list.utils';
 import { Course } from './course.model';
 import { CourseService } from './course.service';
@@ -39,6 +40,7 @@ export class CourseListPage {
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
 
+  protected readonly imageSrc = bannerImageSrc;
   protected readonly courses = signal<Course[]>([]);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);

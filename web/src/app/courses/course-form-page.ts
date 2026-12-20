@@ -11,12 +11,14 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { startWith } from 'rxjs';
+import { Observable, startWith } from 'rxjs';
 import { Button } from '../ui/button/button';
+import { CourseBanner } from '../ui/course-card/course-banner';
 import { ErrorBanner } from '../ui/error-banner/error-banner';
 import { LoadingState } from '../ui/loading-state/loading-state';
 import { ToastService } from '../ui/toast/toast.service';
 import { toApiError } from './api-error';
+import { BANNER_COLORS, bannerImageSrc, checkBannerFile } from './banner.utils';
 import { trimmedLength } from './course-form.validators';
 import { CourseInput } from './course.model';
 import { CourseService } from './course.service';
@@ -42,7 +44,7 @@ const MAX_ID = 2_147_483_647;
 /** One form for /courses/new and /courses/:id/edit. */
 @Component({
   selector: 'app-course-form-page',
-  imports: [Button, ErrorBanner, LoadingState, ReactiveFormsModule, RouterLink],
+  imports: [Button, CourseBanner, ErrorBanner, LoadingState, ReactiveFormsModule, RouterLink],
   templateUrl: './course-form-page.html',
   styleUrl: './course-form-page.scss',
 })
@@ -65,8 +67,23 @@ export class CourseFormPage {
     }),
   });
 
-  /** Not editable on this screen yet. Kept as loaded so a full-replace PUT does not clear it. */
-  private bannerColor: string | null = null;
+  // Banner. The colour goes with the course JSON; the photo is a separate upload after the course is saved.
+  protected readonly colors = BANNER_COLORS;
+  protected readonly bannerColor = signal<string | null>(null);
+  /** The photo the course already has (API path), if any. */
+  private readonly savedPhoto = signal<string | null>(null);
+  /** True after Remove photo on a saved photo: the DELETE is sent when the form is saved. */
+  private readonly photoRemoved = signal(false);
+  protected readonly newPhoto = signal<File | null>(null);
+  private readonly newPhotoUrl = signal<string | null>(null);
+  protected readonly photoError = signal<string | null>(null);
+
+  /** What the preview and, after saving, the card will show. */
+  protected readonly previewImage = computed(
+    () => this.newPhotoUrl() ?? (this.photoRemoved() ? null : bannerImageSrc(this.savedPhoto())),
+  );
+  protected readonly hasPhoto = computed(() => this.previewImage() !== null);
+  protected readonly previewTone = computed(() => (((((this.id ?? 1) - 1) % 4) + 4) % 4) + 1);
 
   protected readonly loading = signal(this.editing);
   protected readonly saving = signal(false);
@@ -90,6 +107,7 @@ export class CourseFormPage {
     viewChild<ElementRef<HTMLTextAreaElement>>('descriptionInput');
 
   constructor() {
+    this.destroyRef.onDestroy(() => this.revokePreview());
     // A server message goes away as soon as the person edits that field.
     for (const name of ['title', 'description'] as const) {
       this.form.controls[name].valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
@@ -119,7 +137,8 @@ export class CourseFormPage {
       .subscribe({
         next: (course) => {
           this.form.setValue({ title: course.title, description: course.description ?? '' });
-          this.bannerColor = course.bannerColor;
+          this.bannerColor.set(course.bannerColor);
+          this.savedPhoto.set(course.bannerImageUrl);
           this.loading.set(false);
         },
         error: (err: HttpErrorResponse) => {
@@ -143,7 +162,7 @@ export class CourseFormPage {
     const input: CourseInput = {
       title: title.trim(),
       description: description.trim() || null,
-      bannerColor: this.bannerColor,
+      bannerColor: this.bannerColor(),
     };
 
     this.saving.set(true);
@@ -152,18 +171,90 @@ export class CourseFormPage {
         .create(input)
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
-          next: () => this.finish('Course added'),
+          next: (course) => this.saved(course.id, 'Course added'),
           error: (err: HttpErrorResponse) => this.fail(err),
         });
     } else {
+      const id = this.id;
       this.service
-        .update(this.id, input)
+        .update(id, input)
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
-          next: () => this.finish('Changes saved'),
+          next: () => this.saved(id, 'Changes saved'),
           error: (err: HttpErrorResponse) => this.fail(err),
         });
     }
+  }
+
+  /** The course JSON is saved. Now the photo: upload a new one, or remove the old one. */
+  private saved(id: number, message: string): void {
+    const file = this.newPhoto();
+    let photoStep: Observable<unknown> | null = null;
+    let failure = '';
+    if (file) {
+      photoStep = this.service.uploadBanner(id, file);
+      failure = 'Course saved, but the photo could not be uploaded.';
+    } else if (this.photoRemoved() && this.savedPhoto() !== null) {
+      photoStep = this.service.removeBanner(id);
+      failure = 'Course saved, but the photo could not be removed.';
+    }
+    if (!photoStep) {
+      this.finish(message);
+      return;
+    }
+    photoStep.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => this.finish(message),
+      error: () => this.photoFailed(id, failure),
+    });
+  }
+
+  /** The course is saved but its photo step failed: say so and take the person to its edit page. */
+  private photoFailed(id: number, message: string): void {
+    this.toasts.show(message, 'error');
+    if (this.id === null) {
+      void this.router.navigateByUrl(`/courses/${id}/edit`);
+      return;
+    }
+    // Already on the edit page. Stay, keep the chosen photo, and let Save try again.
+    this.saving.set(false);
+  }
+
+  protected pickColor(name: string): void {
+    this.bannerColor.set(name);
+  }
+
+  protected clearColor(): void {
+    this.bannerColor.set(null);
+  }
+
+  protected onPhotoChosen(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = ''; // so choosing the same file again still fires a change
+    if (!file) return;
+
+    const problem = checkBannerFile(file);
+    this.photoError.set(problem);
+    if (problem) return; // keep whatever photo was there before
+
+    this.revokePreview();
+    this.newPhoto.set(file);
+    this.newPhotoUrl.set(URL.createObjectURL(file));
+    this.photoRemoved.set(false);
+  }
+
+  protected removePhoto(): void {
+    this.revokePreview();
+    this.newPhoto.set(null);
+    this.photoError.set(null);
+    if (this.savedPhoto() !== null) this.photoRemoved.set(true);
+  }
+
+  /** Frees the browser memory held by the preview. Called on replace, remove and when the page closes. */
+  private revokePreview(): void {
+    const url = this.newPhotoUrl();
+    if (url) URL.revokeObjectURL(url);
+    this.newPhotoUrl.set(null);
   }
 
   // Saving stays true on success so a second click cannot submit while we navigate away.

@@ -10,9 +10,9 @@
     <a class="back" routerLink="/"><span aria-hidden="true">←</span> Back to courses</a>
 
     <article class="detail">
-      <div class="band" [attr.data-tone]="tone()">
+      <app-course-banner class="band" [src]="bannerImage()" [color]="c.bannerColor" [tone]="tone()">
         <span class="badge" aria-hidden="true">{{ initial() }}</span>
-      </div>
+      </app-course-banner>
       <div class="body">
         <h2 class="title">{{ c.title }}</h2>
         @if (c.description) {

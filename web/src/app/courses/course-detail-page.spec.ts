@@ -124,7 +124,36 @@ describe('CourseDetailPage', () => {
 
   it('uses the same band tone as the list card for that id', async () => {
     await show({ id: 6, title: 'Networks', description: null });
-    expect(el.querySelector('.band')?.getAttribute('data-tone')).toBe('2');
+    expect(el.querySelector('.band .media')?.getAttribute('data-tone')).toBe('2');
+  });
+
+  it('shows the course photo in the banner, with an empty alt', async () => {
+    await open('6', (req) =>
+      req.flush({
+        id: 6,
+        title: 'Networks',
+        description: null,
+        bannerColor: 'sky',
+        bannerImageUrl: '/uploads/banners/abc.png',
+      }),
+    );
+    const img = el.querySelector('.band img') as HTMLImageElement;
+    expect(img.getAttribute('src')).toBe('https://localhost:7100/uploads/banners/abc.png');
+    expect(img.getAttribute('alt')).toBe('');
+  });
+
+  it('shows the chosen colour when there is no photo', async () => {
+    await open('6', (req) =>
+      req.flush({
+        id: 6,
+        title: 'Networks',
+        description: null,
+        bannerColor: 'butter',
+        bannerImageUrl: null,
+      }),
+    );
+    expect(el.querySelector('.band img')).toBeNull();
+    expect(el.querySelector('.band .media')?.getAttribute('data-color')).toBe('butter');
   });
 
   it('links to Edit and Back to courses', async () => {

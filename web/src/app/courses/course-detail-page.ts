@@ -4,11 +4,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { Button } from '../ui/button/button';
+import { CourseBanner } from '../ui/course-card/course-banner';
 import { Dialog } from '../ui/dialog/dialog';
 import { ErrorBanner } from '../ui/error-banner/error-banner';
 import { LoadingState } from '../ui/loading-state/loading-state';
 import { ToastService } from '../ui/toast/toast.service';
 import { toApiError } from './api-error';
+import { bannerImageSrc } from './banner.utils';
 import { Course } from './course.model';
 import { CourseService } from './course.service';
 
@@ -18,7 +20,7 @@ const MAX_ID = 2_147_483_647;
 /** One course in full, at /courses/:id. */
 @Component({
   selector: 'app-course-detail-page',
-  imports: [Button, Dialog, ErrorBanner, LoadingState, RouterLink],
+  imports: [Button, CourseBanner, Dialog, ErrorBanner, LoadingState, RouterLink],
   templateUrl: './course-detail-page.html',
   styleUrl: './course-detail-page.scss',
 })
@@ -40,6 +42,9 @@ export class CourseDetailPage {
 
   /** Same rule as the list cards: the id picks one of the four tinted bands. */
   protected readonly tone = computed(() => (((((this.course()?.id ?? 1) - 1) % 4) + 4) % 4) + 1);
+  protected readonly bannerImage = computed(() =>
+    bannerImageSrc(this.course()?.bannerImageUrl ?? null),
+  );
   protected readonly initial = computed(() => this.course()?.title.trim().charAt(0).toUpperCase());
 
   constructor() {

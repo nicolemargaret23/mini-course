@@ -1,0 +1,60 @@
+@if (loading()) {
+  <app-loading-state [count]="1" label="Loading course…" />
+} @else if (problem(); as p) {
+  <div class="stack">
+    <app-error-banner [message]="p.message" [retryable]="p.retryable" (retry)="load()" />
+    <div><a appButton variant="secondary" routerLink="/">Back to courses</a></div>
+  </div>
+} @else if (course(); as c) {
+  <div class="stack">
+    <a class="back" routerLink="/"><span aria-hidden="true">←</span> Back to courses</a>
+
+    <article class="detail">
+      <app-course-banner class="band" [src]="bannerImage()" [color]="c.bannerColor" [tone]="tone()">
+        <span class="badge" aria-hidden="true">{{ initial() }}</span>
+      </app-course-banner>
+      <div class="body">
+        <h2 class="title">{{ c.title }}</h2>
+        @if (c.description) {
+          <p class="description">{{ c.description }}</p>
+        } @else {
+          <p class="description none">No description</p>
+        }
+      </div>
+      <div class="actions">
+        <a appButton variant="secondary" [routerLink]="['/courses', c.id, 'edit']">Edit</a>
+        <button appButton variant="danger-outline" type="button" (click)="confirmOpen.set(true)">
+          Delete
+        </button>
+      </div>
+    </article>
+  </div>
+
+  <app-dialog
+    [heading]="'Delete ' + c.title + '?'"
+    [(open)]="confirmOpen"
+    [dismissible]="!deleting()"
+  >
+    <p>This cannot be undone.</p>
+    <button
+      appButton
+      dialogAction
+      variant="secondary"
+      type="button"
+      [disabled]="deleting()"
+      (click)="cancelDelete()"
+    >
+      Cancel
+    </button>
+    <button
+      appButton
+      dialogAction
+      variant="danger"
+      type="button"
+      [disabled]="deleting()"
+      (click)="confirmDelete()"
+    >
+      {{ deleting() ? 'Deleting…' : 'Delete' }}
+    </button>
+  </app-dialog>
+}

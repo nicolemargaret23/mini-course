@@ -54,6 +54,8 @@
           [title]="course.title"
           [description]="course.description"
           [tone]="course.id"
+          [bannerColor]="course.bannerColor"
+          [bannerImage]="imageSrc(course.bannerImageUrl)"
           [link]="['/courses', course.id]"
           [style.--i]="i"
           (edit)="edit(course)"

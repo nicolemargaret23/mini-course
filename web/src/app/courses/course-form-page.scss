@@ -11,6 +11,148 @@
   box-shadow: var(--shadow-md);
 }
 
+/* Banner section */
+.banner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.banner h3 {
+  font-size: var(--text-lg);
+}
+
+.preview {
+  height: 7rem;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.colors {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.colors legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: 700;
+}
+
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.25rem, 1fr));
+  gap: var(--space-2);
+}
+
+.swatch {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chip {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 2px solid var(--color-border-strong);
+  border-radius: 50%;
+  background: var(--color-tint-1);
+  transition:
+    transform var(--duration-fast) var(--ease-spring),
+    box-shadow var(--duration-fast);
+}
+
+.swatch:hover .chip {
+  transform: scale(1.08);
+}
+
+.swatch[data-color='blush'] .chip {
+  background: var(--color-tint-2);
+}
+
+.swatch[data-color='sage'] .chip {
+  background: var(--color-tint-3);
+}
+
+.swatch[data-color='sand'] .chip {
+  background: var(--color-tint-4);
+}
+
+.swatch[data-color='sky'] .chip {
+  background: var(--color-tint-5);
+}
+
+.swatch[data-color='butter'] .chip {
+  background: var(--color-tint-6);
+}
+
+/* Selected: a thick accent ring and a tick, so it is not shown by colour alone. */
+.tick {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  transform: scale(0.5);
+  transition:
+    opacity var(--duration-fast),
+    transform var(--duration-fast) var(--ease-spring);
+}
+
+.swatch input:checked + .chip {
+  border-color: var(--color-accent);
+  box-shadow:
+    0 0 0 3px var(--color-surface),
+    0 0 0 6px var(--color-accent);
+}
+
+.swatch input:checked + .chip .tick {
+  opacity: 1;
+  transform: none;
+}
+
+.swatch input:checked ~ .swatch-name {
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+.swatch input:focus-visible + .chip {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 7px;
+}
+
+.swatch input:disabled ~ * {
+  opacity: 0.6;
+}
+
+.photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.hint,
+.file-name {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
 .stack {
   display: flex;
   flex-direction: column;

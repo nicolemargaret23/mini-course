@@ -29,21 +29,7 @@
 }
 
 .band {
-  position: relative;
   height: 4.5rem;
-  background: var(--color-tint-1);
-}
-
-.band[data-tone='2'] {
-  background: var(--color-tint-2);
-}
-
-.band[data-tone='3'] {
-  background: var(--color-tint-3);
-}
-
-.band[data-tone='4'] {
-  background: var(--color-tint-4);
 }
 
 .badge {

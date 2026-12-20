@@ -13,6 +13,92 @@
   <form class="panel" [formGroup]="form" (ngSubmit)="save()" novalidate>
     <h2>{{ editing ? 'Edit course' : 'Add course' }}</h2>
 
+    <section class="banner" aria-labelledby="banner-heading">
+      <h3 id="banner-heading">Banner</h3>
+      <app-course-banner
+        class="preview"
+        [src]="previewImage()"
+        [color]="bannerColor()"
+        [tone]="previewTone()"
+      />
+
+      <fieldset class="colors">
+        <legend>Banner colour</legend>
+        <div class="swatches">
+          @for (c of colors; track c.name) {
+            <label class="swatch" [attr.data-color]="c.name">
+              <input
+                type="radio"
+                class="visually-hidden"
+                name="bannerColor"
+                [value]="c.name"
+                [checked]="bannerColor() === c.name"
+                [disabled]="saving()"
+                (change)="pickColor(c.name)"
+              />
+              <span class="chip" aria-hidden="true">
+                <svg viewBox="0 0 24 24" class="tick">
+                  <path d="M5 12.5l4.5 4.5L19 7.5" />
+                </svg>
+              </span>
+              <span class="swatch-name">{{ c.label }}</span>
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      <div class="photo-actions">
+        <button
+          appButton
+          variant="secondary"
+          type="button"
+          [disabled]="saving()"
+          [attr.aria-describedby]="photoError() ? 'banner-error' : 'banner-hint'"
+          (click)="photoInput.click()"
+        >
+          Upload photo
+        </button>
+        <input
+          #photoInput
+          hidden
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          (change)="onPhotoChosen($event)"
+        />
+        @if (hasPhoto()) {
+          <button
+            appButton
+            variant="secondary"
+            type="button"
+            [disabled]="saving()"
+            (click)="removePhoto()"
+          >
+            Remove photo
+          </button>
+        }
+        @if (bannerColor() !== null) {
+          <button
+            appButton
+            variant="secondary"
+            type="button"
+            [disabled]="saving()"
+            (click)="clearColor()"
+          >
+            Clear colour
+          </button>
+        }
+      </div>
+      <p class="hint" id="banner-hint">
+        PNG, JPEG or WebP, up to 2 MB. A photo is shown instead of the colour.
+      </p>
+      @if (newPhoto(); as file) {
+        <p class="file-name">Selected photo: {{ file.name }}</p>
+      }
+      @if (photoError(); as message) {
+        <p class="field-error" id="banner-error" role="alert">{{ message }}</p>
+      }
+    </section>
+
     <div class="field">
       <label for="title">Title</label>
       <input

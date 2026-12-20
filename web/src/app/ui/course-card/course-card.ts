@@ -1,15 +1,21 @@
 import { Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Button } from '../button/button';
+import { CourseBanner } from './course-banner';
 
 @Component({
   selector: 'app-course-card',
-  imports: [Button, RouterLink],
+  imports: [Button, CourseBanner, RouterLink],
   template: `
     <article class="card">
-      <div class="band" [attr.data-tone]="toneNumber()">
+      <app-course-banner
+        class="band"
+        [src]="bannerImage()"
+        [color]="bannerColor()"
+        [tone]="toneNumber()"
+      >
         <span class="badge" aria-hidden="true">{{ initial() }}</span>
-      </div>
+      </app-course-banner>
       <div class="body">
         <h3 class="title">
           @if (link(); as target) {
@@ -53,6 +59,10 @@ export class CourseCard {
   readonly description = input<string | null | undefined>(null);
   /** 1 to 4: picks one of the four tinted bands. */
   readonly tone = input(1);
+  /** Banner colour name (lilac, blush, sage, sand, sky, butter), or null. */
+  readonly bannerColor = input<string | null>(null);
+  /** Banner photo, ready to use as an image source, or null. Wins over the colour. */
+  readonly bannerImage = input<string | null>(null);
   /** When set, the title becomes a link and the whole card is clickable (stretched link). */
   readonly link = input<string | readonly (string | number)[] | null>(null);
 

@@ -1,0 +1,92 @@
+<h2 #heading class="visually-hidden" tabindex="-1">Courses</h2>
+
+@if (loading()) {
+  <app-loading-state />
+} @else if (error(); as message) {
+  <app-error-banner [message]="message" [retryable]="true" (retry)="load()" />
+} @else if (courses().length === 0) {
+  <app-empty-state
+    heading="No courses yet"
+    message="Add your first course and it will show up here."
+  >
+    <a appButton routerLink="/courses/new">Add course</a>
+  </app-empty-state>
+} @else {
+  <div class="toolbar">
+    <div class="field search">
+      <label class="visually-hidden" for="course-search">Search courses</label>
+      <input
+        id="course-search"
+        type="search"
+        autocomplete="off"
+        placeholder="Search courses"
+        [value]="search()"
+        (input)="onSearch($event)"
+      />
+    </div>
+    <div class="field sort">
+      <label for="course-sort">Sort by</label>
+      <select id="course-sort" [value]="sort()" (change)="onSort($event)">
+        <option value="newest">Date added (newest first)</option>
+        <option value="az">A to Z</option>
+        <option value="za">Z to A</option>
+      </select>
+    </div>
+  </div>
+
+  @if (searching()) {
+    <p class="count" role="status">{{ countText() }}</p>
+  }
+
+  @if (visible().length === 0) {
+    <app-empty-state
+      heading="No courses match your search"
+      message="Try a different word, or clear the search to see every course."
+    >
+      <button appButton variant="secondary" type="button" (click)="clearSearch()">
+        Clear search
+      </button>
+    </app-empty-state>
+  } @else {
+    <div class="course-grid">
+      @for (course of visible(); track course.id; let i = $index) {
+        <app-course-card
+          [title]="course.title"
+          [description]="course.description"
+          [tone]="course.id"
+          [bannerColor]="course.bannerColor"
+          [bannerImage]="imageSrc(course.bannerImageUrl)"
+          [link]="['/courses', course.id]"
+          [style.--i]="i"
+          (edit)="edit(course)"
+          (delete)="askDelete(course)"
+          (animate.leave)="onLeave($event, course.id)"
+        />
+      }
+    </div>
+  }
+}
+
+<app-dialog [heading]="confirmHeading()" [(open)]="confirmOpen" [dismissible]="!deleting()">
+  <p>This cannot be undone.</p>
+  <button
+    appButton
+    dialogAction
+    variant="secondary"
+    type="button"
+    [disabled]="deleting()"
+    (click)="cancelDelete()"
+  >
+    Cancel
+  </button>
+  <button
+    appButton
+    dialogAction
+    variant="danger"
+    type="button"
+    [disabled]="deleting()"
+    (click)="confirmDelete()"
+  >
+    {{ deleting() ? 'Deleting…' : 'Delete' }}
+  </button>
+</app-dialog>

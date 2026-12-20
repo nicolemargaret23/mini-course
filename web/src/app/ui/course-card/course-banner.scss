@@ -1,0 +1,55 @@
+:host {
+  position: relative;
+  display: block;
+}
+
+.media {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--color-tint-1);
+}
+
+.media[data-tone='2'] {
+  background: var(--color-tint-2);
+}
+
+.media[data-tone='3'] {
+  background: var(--color-tint-3);
+}
+
+.media[data-tone='4'] {
+  background: var(--color-tint-4);
+}
+
+/* A chosen colour wins over the default tone. */
+.media[data-color='lilac'] {
+  background: var(--color-tint-1);
+}
+
+.media[data-color='blush'] {
+  background: var(--color-tint-2);
+}
+
+.media[data-color='sage'] {
+  background: var(--color-tint-3);
+}
+
+.media[data-color='sand'] {
+  background: var(--color-tint-4);
+}
+
+.media[data-color='sky'] {
+  background: var(--color-tint-5);
+}
+
+.media[data-color='butter'] {
+  background: var(--color-tint-6);
+}
+
+img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
