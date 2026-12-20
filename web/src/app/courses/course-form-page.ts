@@ -193,7 +193,7 @@ export class CourseFormPage {
     let failure = '';
     if (file) {
       photoStep = this.service.uploadBanner(id, file);
-      failure = 'Course saved, but the photo could not be uploaded.';
+      failure = 'Course saved, but the photo could not be uploaded. Try again.';
     } else if (this.photoRemoved() && this.savedPhoto() !== null) {
       photoStep = this.service.removeBanner(id);
       failure = 'Course saved, but the photo could not be removed.';

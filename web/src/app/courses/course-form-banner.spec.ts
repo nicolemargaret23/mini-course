@@ -264,7 +264,7 @@ describe('CourseFormPage banner', () => {
       await settle();
 
       expect(lastToast()).toMatchObject({
-        message: 'Course saved, but the photo could not be uploaded.',
+        message: 'Course saved, but the photo could not be uploaded. Try again.',
         kind: 'error',
       });
       // The edit page for course 9 now loads it.
@@ -349,7 +349,7 @@ describe('CourseFormPage banner', () => {
       await settle();
 
       expect(lastToast()).toMatchObject({
-        message: 'Course saved, but the photo could not be uploaded.',
+        message: 'Course saved, but the photo could not be uploaded. Try again.',
         kind: 'error',
       });
       expect(TestBed.inject(Router).url).toBe('/courses/7/edit');

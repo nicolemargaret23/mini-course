@@ -6,11 +6,11 @@ A small full-stack app for keeping a list of courses. You can view, add, edit an
 
 | Part                                                                     | Where                   | Status                             |
 | ------------------------------------------------------------------------ | ----------------------- | ---------------------------------- |
-| ASP.NET Core Web API (.NET 10, controllers, EF Core, SQL Server Express) | `api/CourseCatalog.Api` | Courses CRUD done                  |
-| Angular app (standalone components, reactive forms, SCSS)                | `web/`                  | Stage 1 screens done: list, search, sort, add, edit, delete, detail |
+| ASP.NET Core Web API (.NET 10, controllers, EF Core, SQL Server Express) | `api/CourseCatalog.Api` | Courses CRUD and banner photos done |
+| Angular app (standalone components, reactive forms, SCSS)                | `web/`                  | Stage 1 screens done: list, search, sort, add, edit, delete, detail. Stage 1b banners: colour swatches and photo upload |
 | Project plan, API contract, notes                                        | `docs/`                 |                                    |
 
-Stage 1 is full CRUD with no login: search, sort, toasts, clickable cards and a detail page. Stage 1b (banners) and stage 2 (sign in, private courses per user) are planned but not started. See `docs/Project_Plan.md`. Test results and the button audit are in `docs/Test_Matrix.md`.
+Stage 1 is full CRUD with no login: search, sort, toasts, clickable cards and a detail page. Stage 1b adds a banner to each course (a colour or an uploaded photo); it is built and browser-checked against a stand-in API, and waits for a run against the real API. Stage 2 (sign in, private courses per user) is planned but not started. See `docs/Project_Plan.md`. Test results and the button audit are in `docs/Test_Matrix.md`.
 
 ## The API
 
@@ -23,8 +23,21 @@ Base URL: `https://localhost:7100`
 | `POST /api/courses`        | 201 with a `Location` header | 400      |
 | `PUT /api/courses/{id}`    | 204                          | 400, 404 |
 | `DELETE /api/courses/{id}` | 204                          | 404      |
+| `PUT /api/courses/{id}/banner` (multipart field `file`) | 200, the updated course | 400, 404 |
+| `DELETE /api/courses/{id}/banner` | 204                    | 404      |
 
-A course looks like `{ "id": 1, "title": "...", "description": "..." }`. The title is trimmed, required, and 3 to 100 characters. The description is optional, up to 500 characters. Errors come back as ProblemDetails. Only `http://localhost:4200` is allowed by CORS.
+A course looks like `{ "id": 1, "title": "...", "description": "...", "bannerColor": "sage", "bannerImageUrl": "/uploads/banners/<guid>.png" }`. The title is trimmed, required, and 3 to 100 characters. The description is optional, up to 500 characters. `bannerColor` is null or one of `lilac`, `blush`, `sage`, `sand`, `sky`, `butter` (anything else is a 400); `bannerImageUrl` is null when there is no photo. Errors come back as ProblemDetails. Only `http://localhost:4200` is allowed by CORS.
+
+## Banner photos and the uploads folder
+
+A course can have a banner photo. When it has both a photo and a colour, the photo is shown and the colour is the fallback.
+
+* **Where files go:** `api/CourseCatalog.Api/uploads/banners`. The API creates the folder at startup if it is missing. Its contents are ignored by git (only `.gitkeep` is kept), so never commit photos.
+* **Size limit:** 2 MB per photo. A larger file is refused with "Photo must be 2 MB or smaller." (the app checks first and uploads nothing; the API returns 400 as a backstop).
+* **Accepted types:** PNG, JPEG and WebP only. No SVG, GIF or anything else. The app shows "Use a PNG, JPEG or WebP image." before uploading anything, and the API returns the same message as a 400. The API checks the file extension (`.png`, `.jpg`, `.jpeg`, `.webp`) and the file's real signature, and both must agree, so a text file renamed `.png` is refused.
+* **Names and serving:** each photo is saved under a random GUID name, never the name you uploaded. The folder is served read-only at `https://localhost:7100/uploads/banners/<guid>.<ext>`, with no directory listing.
+* **Cleanup:** replacing or removing a photo, or deleting the course, deletes the old file. Removing a photo keeps the colour.
+* **Bodies over about 30 MB** are stopped by the server with a 413 before the 2 MB check can run.
 
 ## Prerequisites
 
@@ -72,4 +85,4 @@ cd web
 npm test -- --watch=false
 ```
 
-This runs the Angular unit tests (103 at the time of writing). The API is checked by hand with `docs/api-tests.http`. A production build is `npm run build` in `web/`.
+This runs the Angular unit tests (148 at the time of writing). The API is checked by hand with `docs/api-tests.http`. A production build is `npm run build` in `web/`.
