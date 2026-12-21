@@ -8,11 +8,9 @@ import {
   inject,
   Injector,
   input,
-  OnInit,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, EMPTY, forkJoin, Subject, switchMap } from 'rxjs';
 import { Button } from '../../ui/button/button';
 import { Dialog } from '../../ui/dialog/dialog';
 import { EmptyState } from '../../ui/empty-state/empty-state';
@@ -27,13 +25,14 @@ import { TopicService } from '../topic.service';
 import { PostCard } from './post-card';
 import { PostForm } from './post-form';
 import { TopicBar, TopicFilter } from './topic-bar';
+import { WorkspaceData } from './workspace-data';
 
 type Pending =
   | { kind: 'topic'; topic: Topic }
   | { kind: 'post'; post: Post }
   | { kind: 'file'; post: Post; file: PostFile };
 
-/** Loads topics and posts, owns the lists, and confirms every delete. */
+/** Topic chips, the post form and the post list; confirms its deletes. */
 @Component({
   selector: 'app-posts-tab',
   imports: [Button, Dialog, EmptyState, ErrorBanner, LoadingState, PostCard, PostForm, TopicBar],
@@ -68,7 +67,7 @@ type Pending =
       <!-- Filtered posts are hidden, not removed, so an unsaved edit survives a chip click. -->
       <ul class="list">
         @for (post of posts(); track post.id) {
-          <li [hidden]="!matches(post)">
+          <li [id]="'post-' + post.id" tabindex="-1" [hidden]="!matches(post)">
             <app-post-card
               [post]="post"
               [topics]="topics()"
@@ -120,7 +119,7 @@ type Pending =
   `,
   styleUrl: './posts-tab.scss',
 })
-export class PostsTab implements OnInit {
+export class PostsTab {
   readonly courseId = input.required<number>();
 
   private readonly postService = inject(PostService);
@@ -130,10 +129,11 @@ export class PostsTab implements OnInit {
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  protected readonly posts = signal<readonly Post[]>([]);
-  protected readonly topics = signal<readonly Topic[]>([]);
-  protected readonly loading = signal(true);
-  protected readonly loadError = signal<{ message: string; retryable: boolean } | null>(null);
+  private readonly data = inject(WorkspaceData);
+  protected readonly posts = this.data.posts;
+  protected readonly topics = this.data.topics;
+  protected readonly loading = this.data.loading;
+  protected readonly loadError = this.data.loadError;
   protected readonly selected = signal<TopicFilter>('all');
   protected readonly pending = signal<Pending | null>(null);
   protected readonly deleting = signal(false);
@@ -167,53 +167,27 @@ export class PostsTab implements OnInit {
     }
   });
 
-  private readonly refresh$ = new Subject<void>();
-
-  constructor() {
-    // Re-reads quietly after a change. switchMap drops an older answer still on its way.
-    this.refresh$
-      .pipe(
-        switchMap(() => this.fetch().pipe(catchError(() => EMPTY))),
-        takeUntilDestroyed(),
-      )
-      .subscribe(({ topics, posts }) => {
-        this.topics.set(topics);
-        this.posts.set(posts);
-      });
-  }
-
-  ngOnInit(): void {
-    this.load();
-  }
-
   protected load(): void {
-    this.loading.set(true);
-    this.loadError.set(null);
-    this.fetch()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: ({ topics, posts }) => {
-          this.topics.set(topics);
-          this.posts.set(posts);
-          this.loading.set(false);
-        },
-        error: (err: HttpErrorResponse) => {
-          this.loading.set(false);
-          this.loadError.set({ message: toApiError(err).message, retryable: err.status !== 404 });
-        },
-      });
+    this.data.load();
   }
 
   protected refresh(): void {
-    this.refresh$.next();
+    this.data.refresh();
   }
 
-  private fetch() {
-    const courseId = this.courseId();
-    return forkJoin({
-      topics: this.topicService.list(courseId),
-      posts: this.postService.list(courseId),
-    });
+  /** Called by "Go to post": clears a filter that hides it, then scrolls and focuses. */
+  showPost(postId: number): void {
+    const post = this.posts().find((p) => p.id === postId);
+    if (!post) return;
+    if (!this.matches(post)) this.selected.set('all');
+    afterNextRender(
+      () => {
+        const row = this.host.nativeElement.querySelector<HTMLElement>(`#post-${postId}`);
+        row?.focus({ preventScroll: true });
+        row?.scrollIntoView?.({ block: 'start' });
+      },
+      { injector: this.injector },
+    );
   }
 
   protected matches(post: Post): boolean {
@@ -299,13 +273,7 @@ export class PostsTab implements OnInit {
         this.toasts.show('Post deleted');
         break;
       case 'file':
-        this.posts.update((all) =>
-          all.map((p) =>
-            p.id === pending.post.id
-              ? { ...p, files: p.files.filter((f) => f.id !== pending.file.id) }
-              : p,
-          ),
-        );
+        this.data.dropFile(pending.post.id, pending.file.id);
         this.toasts.show('File deleted');
         break;
     }

@@ -168,4 +168,66 @@ describe('Workspace', () => {
 
     expect(toasts.toasts()[0].message).toBe('Post deleted');
   });
+
+  describe('Files and links', () => {
+    const full = () =>
+      post({
+        files: [
+          {
+            id: 'f1',
+            name: 'slides.pdf',
+            sizeBytes: 2048,
+            kind: 'pdf',
+            contentType: 'application/pdf',
+            url: '/api/courses/7/posts/1/files/f1',
+          },
+        ],
+        links: [{ id: 9, url: 'https://example.com/a', label: 'Reading', host: 'example.com' }],
+      });
+    const rows = () => el.querySelectorAll('app-files-tab .entry');
+
+    it('lists files and links, and only files can be deleted', async () => {
+      await answer([full()]);
+      expect(rows()).toHaveLength(2);
+      expect(el.textContent).toContain('Showing 2 of 2 files');
+      expect(el.querySelectorAll('.delete-entry')).toHaveLength(1);
+    });
+
+    it('searches link hosts, and Clear filters brings everything back', async () => {
+      await answer([full()]);
+      await type('#files-search', 'example.com');
+      expect(rows()).toHaveLength(1);
+      await type('#files-search', 'nothing like this');
+      expect(el.textContent).toContain('No files match these filters.');
+      find('.clear').click();
+      await settle();
+      expect(rows()).toHaveLength(2);
+    });
+
+    it('deletes a file after the confirm dialog', async () => {
+      await answer([full()]);
+      find('.delete-entry').click();
+      await settle();
+      find('.confirm-file').click();
+      await settle();
+      http
+        .expectOne(`${base}/posts/1/files/f1`)
+        .flush(null, { status: 204, statusText: 'No Content' });
+      await settle();
+      await answer([{ ...full(), files: [] }]);
+
+      expect(toasts.toasts()[0].message).toBe('File deleted');
+      expect(rows()).toHaveLength(1);
+    });
+
+    it('Go to post switches to the Posts tab', async () => {
+      await answer([full()]);
+      find('#tab-files').click();
+      await settle();
+      find('app-files-tab .go').click();
+      await settle();
+      expect(find('#panel-posts').hidden).toBe(false);
+      expect(TestBed.inject(Router).url).toContain('#posts');
+    });
+  });
 });

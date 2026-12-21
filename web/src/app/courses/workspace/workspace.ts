@@ -1,14 +1,26 @@
-import { Component, computed, effect, ElementRef, inject, input } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  OnInit,
+  viewChild,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { FilesTab } from './files-tab';
 import { PostsTab } from './posts-tab';
+import { WorkspaceData } from './workspace-data';
 
 type Tab = 'posts' | 'files';
 
 /** The course workspace under the course card: Posts and Files tabs, kept in the URL hash. */
 @Component({
   selector: 'app-workspace',
-  imports: [PostsTab],
+  imports: [FilesTab, PostsTab],
+  providers: [WorkspaceData],
   template: `
     <div class="tabs" role="tablist" aria-label="Course workspace">
       @for (t of tabs; track t.id) {
@@ -33,21 +45,24 @@ type Tab = 'posts' | 'files';
       <app-posts-tab [courseId]="courseId()" />
     </div>
     <div role="tabpanel" id="panel-files" aria-labelledby="tab-files" [hidden]="tab() !== 'files'">
-      <p class="placeholder" tabindex="0">The Files tab is not built yet.</p>
+      <app-files-tab [courseId]="courseId()" (goToPost)="goToPost($event)" />
     </div>
   `,
   styleUrl: './workspace.scss',
 })
-export class Workspace {
+export class Workspace implements OnInit {
   readonly courseId = input.required<number>();
 
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
+  private readonly data = inject(WorkspaceData);
+  private readonly postsTab = viewChild.required(PostsTab);
+
   protected readonly tabs: readonly { id: Tab; label: string }[] = [
     { id: 'posts', label: 'Posts' },
-    { id: 'files', label: 'Files' },
+    { id: 'files', label: 'Files and links' },
   ];
 
   private readonly fragment = toSignal(this.route.fragment, {
@@ -65,8 +80,16 @@ export class Workspace {
     });
   }
 
-  protected select(tab: Tab): void {
-    void this.router.navigate([], {
+  ngOnInit(): void {
+    this.data.load(this.courseId());
+  }
+
+  protected goToPost(postId: number): void {
+    void this.select('posts').then(() => this.postsTab().showPost(postId));
+  }
+
+  protected select(tab: Tab): Promise<boolean> {
+    return this.router.navigate([], {
       relativeTo: this.route,
       fragment: tab,
       queryParamsHandling: 'preserve',
@@ -96,6 +119,6 @@ export class Workspace {
     event.preventDefault();
     const { id } = this.tabs[next];
     this.host.nativeElement.querySelector<HTMLElement>(`#tab-${id}`)?.focus();
-    this.select(id);
+    void this.select(id);
   }
 }
