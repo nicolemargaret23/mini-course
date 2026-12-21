@@ -391,3 +391,371 @@ DELETE {{host}}/api/courses/{{topicCourseId}}/topics/99999
 
 ### 45. DELETE the test course (204). Its topics and posts go with it.
 DELETE {{host}}/api/courses/{{topicCourseId}}
+
+
+### =====================================================================
+### Stage 1c step 16: posts, files and links (requests 46 to 69)
+### Run these top to bottom: later requests use the ids saved by earlier ones.
+### Before request 59, create the oversize file once (PowerShell, repo root). It is gitignored:
+###   [IO.File]::WriteAllBytes("docs\test-files\over-50mb.pdf", (New-Object byte[] (51MB)))
+### When you are done, delete it:  Remove-Item docs\test-files\over-50mb.pdf
+### To count the stored files at any point (PowerShell, repo root):
+###   (Get-ChildItem api\CourseCatalog.Api\uploads\posts -File | Where-Object Name -ne ".gitkeep").Count
+### Sample files live in docs/test-files/ (sample.* are valid, the others are bad on purpose).
+### All 400 messages come back under a field name: title, body, topicId, links or files.
+### =====================================================================
+
+### ---------- Setup ----------
+### 46. Create a course for the post tests (201)
+# @name postCourse
+POST {{host}}/api/courses
+Content-Type: application/json
+
+{
+  "title": "Posts test course",
+  "description": "Used by requests 46 to 69."
+}
+
+###
+@postCourseId = {{postCourse.response.body.$.id}}
+
+### 47. Create the topic "Week 1" (201)
+# @name topic1
+POST {{host}}/api/courses/{{postCourseId}}/topics
+Content-Type: application/json
+
+{ "name": "Week 1" }
+
+###
+@topic1Id = {{topic1.response.body.$.id}}
+
+### 48. Create the topic "Week 2" (201)
+# @name topic2
+POST {{host}}/api/courses/{{postCourseId}}/topics
+Content-Type: application/json
+
+{ "name": "Week 2" }
+
+###
+@topic2Id = {{topic2.response.body.$.id}}
+
+### ---------- Links ----------
+
+### 49. Create a post with NO files and one valid https link (201, files is empty, links[0].host is "example.com", topicId is Week 1). uploads/posts holds 0 files.
+# @name postNoFiles
+POST {{host}}/api/courses/{{postCourseId}}/posts
+Content-Type: multipart/form-data; boundary=PostBoundary
+
+--PostBoundary
+Content-Disposition: form-data; name="title"
+
+Notes post
+--PostBoundary
+Content-Disposition: form-data; name="body"
+
+A post with a link and no files.
+--PostBoundary
+Content-Disposition: form-data; name="topicId"
+
+{{topic1Id}}
+--PostBoundary
+Content-Disposition: form-data; name="links"
+
+[{"url":"https://example.com/notes","label":"Notes"}]
+--PostBoundary--
+
+###
+@postNoFilesId = {{postNoFiles.response.body.$.id}}
+
+### 50. Five refused links in one post: javascript:, data:, file:, ftp: and a URL with a password (400, five messages under links, each naming its link)
+POST {{host}}/api/courses/{{postCourseId}}/posts
+Content-Type: multipart/form-data; boundary=PostBoundary
+
+--PostBoundary
+Content-Disposition: form-data; name="title"
+
+Bad links
+--PostBoundary
+Content-Disposition: form-data; name="links"
+
+[{"url":"javascript:alert(1)"},{"url":"data:text/html,hi"},{"url":"file:///C:/secret.txt"},{"url":"ftp://example.com/a"},{"url":"https://user:secret@example.com/x"}]
+--PostBoundary--
+
+### 51. A sixth link (400, "A post can have up to 5 links." under links)
+POST {{host}}/api/courses/{{postCourseId}}/posts
+Content-Type: multipart/form-data; boundary=PostBoundary
+
+--PostBoundary
+Content-Disposition: form-data; name="title"
+
+Six links
+--PostBoundary
+Content-Disposition: form-data; name="links"
+
+[{"url":"https://example.com/1"},{"url":"https://example.com/2"},{"url":"https://example.com/3"},{"url":"https://example.com/4"},{"url":"https://example.com/5"},{"url":"https://example.com/6"}]
+--PostBoundary--
+
+### 52. The same link twice, written two ways (400, "Link 2 (...): That link is already in this post." under links)
+POST {{host}}/api/courses/{{postCourseId}}/posts
+Content-Type: multipart/form-data; boundary=PostBoundary
+
+--PostBoundary
+Content-Disposition: form-data; name="title"
+
+Duplicate links
+--PostBoundary
+Content-Disposition: form-data; name="links"
+
+[{"url":"https://example.com/a","label":"First"},{"url":"https://EXAMPLE.com/a","label":"Same address"}]
+--PostBoundary--
+
+### 53. A 2001-character URL (400, "URL must be 2000 characters or fewer." under links)
+POST {{host}}/api/courses/{{postCourseId}}/posts
+Content-Type: multipart/form-data; boundary=PostBoundary
+
+--PostBoundary
+Content-Disposition: form-data; name="title"
+
+Long link
+--PostBoundary
+Content-Disposition: form-data; name="links"
+
+[{"url":"https://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]
+--PostBoundary--
+
+### ---------- Create with files ----------
+
+### 54. Create a post with a PDF and an MP4 (201, two files, each with kind, contentType and url). uploads/posts holds 2 files.
+# @name postFiles
+POST {{host}}/api/courses/{{postCourseId}}/posts
+Content-Type: multipart/form-data; boundary=PostBoundary
+
+--PostBoundary
+Content-Disposition: form-data; name="title"
+
+Lecture one
+--PostBoundary
+Content-Disposition: form-data; name="body"
+
+Slides and the recording.
+--PostBoundary
+Content-Disposition: form-data; name="topicId"
+
+{{topic1Id}}
+--PostBoundary
+Content-Disposition: form-data; name="files"; filename="lecture.mp4"
+Content-Type: video/mp4
+
+< ./test-files/sample.mp4
+--PostBoundary
+Content-Disposition: form-data; name="files"; filename="notes.pdf"
+Content-Type: application/pdf
+
+< ./test-files/sample.pdf
+--PostBoundary--
+
+###
+@postFilesId = {{postFiles.response.body.$.id}}
+@mp4Id = {{postFiles.response.body.$.files[0].id}}
+@pdfId = {{postFiles.response.body.$.files[1].id}}
+
+### 55. Create a post with a WebM, a PNG, a DOCX and a TXT (201, four files). uploads/posts holds 6 files.
+# @name postOther
+POST {{host}}/api/courses/{{postCourseId}}/posts
+Content-Type: multipart/form-data; boundary=PostBoundary
+
+--PostBoundary
+Content-Disposition: form-data; name="title"
+
+Other file types
+--PostBoundary
+Content-Disposition: form-data; name="files"; filename="clip.webm"
+Content-Type: video/webm
+
+< ./test-files/sample.webm
+--PostBoundary
+Content-Disposition: form-data; name="files"; filename="photo.png"
+Content-Type: image/png
+
+< ./test-files/sample.png
+--PostBoundary
+Content-Disposition: form-data; name="files"; filename="report.docx"
+Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document
+
+< ./test-files/sample.docx
+--PostBoundary
+Content-Disposition: form-data; name="files"; filename="readme.txt"
+Content-Type: text/plain
+
+< ./test-files/sample.txt
+--PostBoundary--
+
+###
+@postOtherId = {{postOther.response.body.$.id}}
+
+### ---------- Refused posts (each 400 or 404, nothing is stored: uploads/posts still holds 6 files) ----------
+
+### 56. A 2-character title (400, "Title must be at least 3 characters." under title)
+POST {{host}}/api/courses/{{postCourseId}}/posts
+Content-Type: multipart/form-data; boundary=PostBoundary
+
+--PostBoundary
+Content-Disposition: form-data; name="title"
+
+ab
+--PostBoundary--
+
+### 57. Four bad files in one post: HTML named .pdf, a program named .pdf, a ZIP and an SVG (400, four messages under files, each starting with its file name)
+POST {{host}}/api/courses/{{postCourseId}}/posts
+Content-Type: multipart/form-data; boundary=PostBoundary
+
+--PostBoundary
+Content-Disposition: form-data; name="title"
+
+Bad files
+--PostBoundary
+Content-Disposition: form-data; name="files"; filename="html-renamed.pdf"
+Content-Type: application/pdf
+
+< ./test-files/html-renamed.pdf
+--PostBoundary
+Content-Disposition: form-data; name="files"; filename="program-renamed.pdf"
+Content-Type: application/pdf
+
+< ./test-files/program-renamed.pdf
+--PostBoundary
+Content-Disposition: form-data; name="files"; filename="archive.zip"
+Content-Type: application/zip
+
+< ./test-files/archive.zip
+--PostBoundary
+Content-Disposition: form-data; name="files"; filename="icon.svg"
+Content-Type: image/svg+xml
+
+< ./test-files/icon.svg
+--PostBoundary--
+
+### 58. Six files (400, "You can attach up to 5 files." under files)
+POST {{host}}/api/courses/{{postCourseId}}/posts
+Content-Type: multipart/form-data; boundary=PostBoundary
+
+--PostBoundary
+Content-Disposition: form-data; name="title"
+
+Six files
+--PostBoundary
+Content-Disposition: form-data; name="files"; filename="a.txt"
+Content-Type: text/plain
+
+< ./test-files/sample.txt
+--PostBoundary
+Content-Disposition: form-data; name="files"; filename="b.txt"
+Content-Type: text/plain
+
+< ./test-files/sample.txt
+--PostBoundary
+Content-Disposition: form-data; name="files"; filename="c.txt"
+Content-Type: text/plain
+
+< ./test-files/sample.txt
+--PostBoundary
+Content-Disposition: form-data; name="files"; filename="d.txt"
+Content-Type: text/plain
+
+< ./test-files/sample.txt
+--PostBoundary
+Content-Disposition: form-data; name="files"; filename="e.txt"
+Content-Type: text/plain
+
+< ./test-files/sample.txt
+--PostBoundary
+Content-Disposition: form-data; name="files"; filename="f.txt"
+Content-Type: text/plain
+
+< ./test-files/sample.txt
+--PostBoundary--
+
+### 59. A file over 50 MB (400, "over-50mb.pdf: File must be 50 MB or smaller." under files). Needs docs/test-files/over-50mb.pdf, see the top of this section.
+POST {{host}}/api/courses/{{postCourseId}}/posts
+Content-Type: multipart/form-data; boundary=PostBoundary
+
+--PostBoundary
+Content-Disposition: form-data; name="title"
+
+Too big
+--PostBoundary
+Content-Disposition: form-data; name="files"; filename="over-50mb.pdf"
+Content-Type: application/pdf
+
+< ./test-files/over-50mb.pdf
+--PostBoundary--
+
+### 60. A topicId that does not exist in this course (400, "That topic does not belong to this course." under topicId)
+POST {{host}}/api/courses/{{postCourseId}}/posts
+Content-Type: multipart/form-data; boundary=PostBoundary
+
+--PostBoundary
+Content-Disposition: form-data; name="title"
+
+Wrong topic
+--PostBoundary
+Content-Disposition: form-data; name="topicId"
+
+99999
+--PostBoundary--
+
+### 61. Create a post in course 99999 (404, title "Course not found")
+POST {{host}}/api/courses/99999/posts
+Content-Type: multipart/form-data; boundary=PostBoundary
+
+--PostBoundary
+Content-Disposition: form-data; name="title"
+
+No such course
+--PostBoundary--
+
+### 62. PUT post 99999 (404, title "Post not found")
+PUT {{host}}/api/courses/{{postCourseId}}/posts/99999
+Content-Type: application/json
+
+{ "title": "No such post", "body": null, "topicId": null, "links": [] }
+
+### ---------- Update: move to another topic and replace the links ----------
+
+### 63. PUT the request 49 post: move it from Week 1 to Week 2 and replace its one link with two new ones (204)
+PUT {{host}}/api/courses/{{postCourseId}}/posts/{{postNoFilesId}}
+Content-Type: application/json
+
+{
+  "title": "Notes post (edited)",
+  "body": "Moved to Week 2, links replaced.",
+  "topicId": {{topic2Id}},
+  "links": [
+    { "url": "https://developer.mozilla.org/", "label": "MDN" },
+    { "url": "https://learn.microsoft.com/dotnet/", "label": null }
+  ]
+}
+
+### 64. List the posts (200, newest first: "Other file types", then "Lecture one", then the edited "Notes post" with topicId = Week 2 and exactly the two new links, no example.com link)
+GET {{host}}/api/courses/{{postCourseId}}/posts
+Accept: application/json
+
+### ---------- Download ----------
+
+### 65. Download the PDF (200, Content-Type application/pdf, X-Content-Type-Options: nosniff, Content-Disposition: inline, Accept-Ranges: bytes)
+GET {{host}}/api/courses/{{postCourseId}}/posts/{{postFilesId}}/files/{{pdfId}}
+
+### 66. Range request on the MP4 (206, Content-Range: bytes 0-99/<size>, Content-Length: 100, Content-Type video/mp4, nosniff)
+GET {{host}}/api/courses/{{postCourseId}}/posts/{{postFilesId}}/files/{{mp4Id}}
+Range: bytes=0-99
+
+### ---------- Delete ----------
+
+### 67. DELETE the MP4 from the "Lecture one" post (204). uploads/posts now holds 5 files.
+DELETE {{host}}/api/courses/{{postCourseId}}/posts/{{postFilesId}}/files/{{mp4Id}}
+
+### 68. DELETE the "Other file types" post (204). Its 4 files are gone: uploads/posts now holds 1 file (the PDF).
+DELETE {{host}}/api/courses/{{postCourseId}}/posts/{{postOtherId}}
+
+### 69. DELETE the course (204). Its topics, posts, links and the last file are gone: uploads/posts holds 0 files.
+DELETE {{host}}/api/courses/{{postCourseId}}

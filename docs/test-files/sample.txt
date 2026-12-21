@@ -1,0 +1,2 @@
+Course Catalog sample text file.
+Second line with an accent: café.

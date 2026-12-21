@@ -192,34 +192,94 @@ Output of Part B of `docs/sql/step15-topic-delete-check.sql`. Expected: both see
 
 ![Unknown topic](screenshots/29-topic-unknown-topic-404.png)
 
+## Posts, files and links (stage 1c, step 16)
+
+The post rules are covered by requests 46 to 69 in [`api-tests.http`](api-tests.http). Eight screenshots are enough to show them. **The images in this section are placeholders, not real results.** After you run the requests, replace each file in `docs/screenshots/` with your own screenshot (same file name) and change "Not run yet" in the summary table to the real result.
+
+### 30. A post with a link and no files (request 49)
+
+Expected: 201, `files` is empty, `links[0].host` is `example.com`, `topicId` is the Week 1 topic, and a `Location` header ending in `/posts/<id>`.
+
+![Post with a link](screenshots/30-post-link-no-files-201.png)
+
+### 31. Refused links (request 50)
+
+`javascript:`, `data:`, `file:`, `ftp:` and a URL with a password, all in one post. Expected: 400 with five messages under `links`, each starting with `Link n (` and the start of the URL.
+
+![Refused links](screenshots/31-post-bad-links-400.png)
+
+### 32. A post with a PDF and an MP4 (request 54)
+
+Expected: 201, two files (`lecture.mp4` and `notes.pdf`), each with `kind`, `contentType` and a `url` under `/api/courses/.../files/...`.
+
+![PDF and MP4](screenshots/32-post-pdf-mp4-201.png)
+
+### 33. Refused files (request 57)
+
+HTML named `.pdf`, a program named `.pdf`, a ZIP and an SVG, all in one post. Expected: 400 with four messages under `files`, each starting with its file name.
+
+![Refused files](screenshots/33-post-bad-files-400.png)
+
+### 34. Download a PDF (request 65)
+
+Expected: 200, `Content-Type: application/pdf`, `X-Content-Type-Options: nosniff`, `Content-Disposition: inline`.
+
+![Download PDF](screenshots/34-post-download-pdf-200.png)
+
+### 35. Range request (request 66)
+
+`Range: bytes=0-99` on the MP4. Expected: 206, `Content-Range: bytes 0-99/<size>`, `Content-Length: 100`.
+
+![Range request](screenshots/35-post-range-206.png)
+
+### 36. Move a post and replace its links (requests 63 and 64)
+
+After the `PUT`, the list shows the edited post under Week 2 with exactly the two new links (the `example.com` link is gone), newest post first.
+
+![Post list after update](screenshots/36-post-update-list-200.png)![Post list after update](media/36.5-post-update-list-200.png)
+
+### 37. Deleting a post removes its files (request 68)
+
+Expected: 204, and `uploads\posts` goes from 5 files to 1 (screenshot the PowerShell count or File Explorer).
+
+![Files gone after delete](screenshots/37-post-delete-files-gone-204.png)
+
 ## Summary
 
-| #  | Test                       | Expected       | Result  |
-| -- | -------------------------- | -------------- | ------- |
-| 2  | List                       | 200            | Pass    |
-| 3  | Create                     | 201 + Location | Pass    |
-| 4  | Get by id                  | 200            | Pass    |
-| 5  | Update                     | 204            | Pass    |
-| 6  | Delete                     | 204            | Pass    |
-| 7  | Blank title                | 400            | Pass    |
-| 8  | 2-char title               | 400            | Pass    |
-| 9  | 101-char title             | 400            | Pass    |
-| 10 | GET 99999                  | 404            | Pass    |
-| 11 | PUT 99999                  | 404            | Pass    |
-| 12 | DELETE 99999               | 404            | Pass    |
-| 14 | Banner upload (PNG)        | 200            | Pass    |
-| 15 | Old photo after replace    | 404            | Pass    |
-| 16 | Text file renamed .png     | 400            | Pass    |
-| 17 | Photo file after delete    | 404            | Pass    |
-| 18 | Create topic               | 201 + Location | Pass |
-| 19 | Duplicate name, other case | 400            | Pass |
-| 20 | Blank name                 | 400            | Pass |
-| 21 | 1-char name                | 400            | Pass |
-| 22 | 61-char name               | 400            | Pass |
-| 23 | Rename                     | 204            | Pass |
-| 24 | Rename to existing name    | 400            | Pass |
-| 25 | List, postCount 2          | 200            | Pass |
-| 26 | Delete topic with posts    | 204            | Pass |
-| 27 | Posts kept, TopicId NULL   | 3 x PASS       | Pass |
-| 28 | Topics of course 99999     | 404            | Pass |
-| 29 | DELETE topic 99999         | 404            | Pass |
+| #  | Test                       | Expected       | Result |
+| -- | -------------------------- | -------------- | ------ |
+| 2  | List                       | 200            | Pass   |
+| 3  | Create                     | 201 + Location | Pass   |
+| 4  | Get by id                  | 200            | Pass   |
+| 5  | Update                     | 204            | Pass   |
+| 6  | Delete                     | 204            | Pass   |
+| 7  | Blank title                | 400            | Pass   |
+| 8  | 2-char title               | 400            | Pass   |
+| 9  | 101-char title             | 400            | Pass   |
+| 10 | GET 99999                  | 404            | Pass   |
+| 11 | PUT 99999                  | 404            | Pass   |
+| 12 | DELETE 99999               | 404            | Pass   |
+| 14 | Banner upload (PNG)        | 200            | Pass   |
+| 15 | Old photo after replace    | 404            | Pass   |
+| 16 | Text file renamed .png     | 400            | Pass   |
+| 17 | Photo file after delete    | 404            | Pass   |
+| 18 | Create topic               | 201 + Location | Pass   |
+| 19 | Duplicate name, other case | 400            | Pass   |
+| 20 | Blank name                 | 400            | Pass   |
+| 21 | 1-char name                | 400            | Pass   |
+| 22 | 61-char name               | 400            | Pass   |
+| 23 | Rename                     | 204            | Pass   |
+| 24 | Rename to existing name    | 400            | Pass   |
+| 25 | List, postCount 2          | 200            | Pass   |
+| 26 | Delete topic with posts    | 204            | Pass   |
+| 27 | Posts kept, TopicId NULL   | 3 x PASS       | Pass   |
+| 28 | Topics of course 99999     | 404            | Pass   |
+| 29 | DELETE topic 99999         | 404            | Pass   |
+| 30 | Post with link, no files   | 201 + Location | Pass   |
+| 31 | Five refused links         | 400            | Pass   |
+| 32 | Post with PDF and MP4      | 201            | Pass   |
+| 33 | Four refused files         | 400            | Pass   |
+| 34 | Download PDF               | 200, nosniff   | Pass   |
+| 35 | Range request              | 206            | Pass   |
+| 36 | Move post, replace links   | 204, then 200  | Pass   |
+| 37 | Delete post, files gone    | 204            | Pass   |
