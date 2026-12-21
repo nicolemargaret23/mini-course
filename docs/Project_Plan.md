@@ -15,7 +15,7 @@ A mini Course Catalog where users list, search, sort, add, edit, and delete cour
 | Server and client validation | Email confirmation, password reset, social login |
 | Stage 1b: banner colour and photo upload (PNG, JPEG, WebP, up to 2 MB) | Cloud or CDN file storage |
 | Stage 1c: course workspace on the detail page: topics, posts, file uploads (PDF, video, documents, images), links, and a Files and links tab | Comments, video conversion, thumbnails, virus scanning, resumable uploads |
-| Stage 2: register, sign in, sign out, private courses per user | Concurrency control (last write wins) |
+| Stage 2: authentication (`/api/auth` register, login, refresh), sign out, private courses per user (`Course.OwnerId`), signed 5-minute file download links | Concurrency control (last write wins) |
 | Handling of validation, not-found, network, upload and session errors | Production logging and monitoring |
 
 ### 3. Stages
@@ -25,7 +25,7 @@ A mini Course Catalog where users list, search, sort, add, edit, and delete cour
 | 1 | Full CRUD as a real app: search, sort, toasts, clickable cards with a detail page, every visible button works against the API, design preview page removed. No login | The stage 1 items in section 9 pass |
 | 1b | Banner per course: colour swatch or uploaded photo | The stage 1b items in section 9 pass. Starts only after stage 1 passes and the tag `stage-1-complete` exists |
 | 1c | Course workspace on the detail page: topics, posts with files, Files tab | The stage 1c items in section 9 pass. Starts only after stage 1b passes and the tag `stage-1b-complete` exists |
-| 2 | Login, OwnerId on courses, split-screen sign-in page. Stays last | The stage 2 items in section 9 pass |
+| 2 | Login, OwnerId on courses, split-screen sign-in page. **Next** (stage 1c is done) | The stage 2 items in section 9 pass. Starts only after the tag `stage-1c-complete` exists |
 
 Tag the repo `stage-1-complete` before starting stage 1b, `stage-1b-complete` before starting stage 1c, and `stage-1c-complete` before starting stage 2.
 
@@ -195,7 +195,12 @@ Link rules (stage 1c):
 * At most 5 links per post, 2000 characters each, optional label up to 100 characters, no duplicate URL within a post.
 * The server never opens or fetches a link, so there is no server-side request to worry about. The app shows a link as text (label or URL, plus the host) and opens it in a new tab with `target="_blank"` and `rel="noopener noreferrer"`. No embedded players or iframes.
 
-Stage 2 additions: POST `/api/auth/register` (200 or 400), POST `/api/auth/login` (200 with tokens or 401), POST `/api/auth/refresh`. Courses are filtered by the caller, and another user's course id returns 404.
+Stage 2 additions:
+* Identity API endpoints with bearer tokens under `/api/auth` (`register`, `login`, `refresh`); email and password only.
+* `Course.OwnerId` (string, required, FK to the Identity user, indexed), set from the token, never in a DTO. Topics, posts, links and files belong to the course owner. Existing stage 1 rows: delete every course in the app first; the migration invents no owner.
+* One shared owner-aware course lookup (`DeletedAt` is null AND `OwnerId` is the caller) used by `CoursesController`, `TopicsController`, `PostsController` and the banner endpoints. Someone else's course, topic, post, file or banner is 404. No token is 401.
+* Post file downloads use short-lived signed links: an owner-checked `POST /api/courses/{courseId}/posts/{postId}/files/{fileId}/link` returns `{ url }` with a token valid for 5 minutes for that one file; `GET` file accepts that token or the owner's bearer token; any other token problem is 404. Range, `nosniff`, our own content type and the attachment rules stay as they are.
+* Banners stay served by unguessable file name, no token, and the README says so.
 
 ### 8. Screens and error states
 
@@ -208,7 +213,7 @@ Stage 2 additions: POST `/api/auth/register` (200 or 400), POST `/api/auth/login
 | Files and links tab (stage 1c) | /courses/:id#files | Every file and link in the course; filter by type (including Link) and topic, search by file name, link label or host, sort (Newest, Name A to Z, Largest); open, download or follow a link, go to its post, delete a file |
 | Edit course | /courses/:id/edit | Prefilled form; friendly message if the course no longer exists |
 | Delete | dialog on the list and on the detail page | Confirm text with the title; the card disappears without a reload; from the detail page the user returns to the list |
-| Sign in, Register (stage 2) | /login, /register | Split layout: hero with tagline and carousel dots on the left, form on the right |
+| Sign in, Register (stage 2) | /login, /register | Split layout from section 10.3 of the prompt pack, no shell header on them |
 
 Toasts (existing ToastService). Every success and every error shows one. Success wording is fixed and identical everywhere: "Course added", "Changes saved", "Course deleted". Error toasts show the message from `api-error.ts`. Field errors stay under their inputs as well. In stage 1b, saving or removing a banner uses "Changes saved".
 
@@ -228,8 +233,12 @@ Toasts (existing ToastService). Every success and every error shows one. Success
 | Invalid link (stage 1c) | Angular before sending, and API | Message under the link list naming the problem, for example "That link must start with http:// or https://.", "A link can have at most 2000 characters.", "You can add up to 5 links." or "That link is already on this post."; API returns 400 |
 | Duplicate or blank topic name (stage 1c) | Angular and API | Field message "A topic with that name already exists." or the length rule; API returns 400 |
 | Course, topic, post or file no longer exists (stage 1c) | Angular | "That course no longer exists." for a course; for a topic, post or file the list reloads and an error toast says it is gone |
-| Wrong password, email already used, weak password (stage 2) | Sign-in, Register | Friendly message from the server |
-| Expired session, missing token (stage 2) | Angular, API | 401, user sent to sign in |
+| Wrong password (stage 2) | Sign-in | Friendly message from the server |
+| Email already registered (stage 2) | Register | Friendly message from the server |
+| Weak password (stage 2) | Register | Friendly message from the server |
+| Expired session (stage 2) | Angular, API | One refresh, then sign out with the toast `'Your session expired. Sign in again.'` (401 on missing token) |
+| Someone else's course (stage 2) | Angular, API | 404 for someone else's course, topic, post, file or banner |
+| Expired file link (stage 2) | API, Angular | 404 on expired or invalid signed file token |
 
 ### 9. Acceptance checklist
 
@@ -279,12 +288,18 @@ Stage 1c (starts only after the stage 1b items pass and the tag exists):
 * [ ] axe clean at 360px and 1440px; every control reachable by keyboard; no sideways scroll at 360px
 * [ ] Tag `stage-1c-complete` created
 
-Stage 2:
+Stage 2 (starts only after the tag `stage-1c-complete` exists; acceptance items from section 15.4 of the prompt pack):
 
-* [ ] Register and sign in work
-* [ ] Each user sees only their own courses
-* [ ] `/api/courses` without a token returns 401
-* [ ] Another user's course id returns 404
+* [ ] Tag `stage-1c-complete` exists before stage 2 begins
+* [ ] Register, sign in and refresh work under `/api/auth` with bearer tokens (email and password only)
+* [ ] Existing stage 1 courses deleted before migration; `Course.OwnerId` (string, required, FK, indexed) added with no invented owner and never in a DTO
+* [ ] Each user sees only their own courses, topics, posts, links and files
+* [ ] No token returns 401; someone else's course, topic, post, file or banner returns 404 via the shared owner-aware course lookup
+* [ ] `POST /api/courses/{courseId}/posts/{postId}/files/{fileId}/link` returns `{ url }` with a 5-minute single-file token; `GET` accepts that token or the owner's bearer token; any other token problem returns 404; Range, `nosniff`, content type and attachment rules stay unchanged
+* [ ] Banners remain served by unguessable file name without a token, documented in `README.md`
+* [ ] Session expiry tries one refresh, then signs out with the toast `'Your session expired. Sign in again.'`
+* [ ] Sign-in and register pages use the split layout from section 10.3 of the prompt pack with no shell header
+* [ ] Error states handled: wrong password, email already registered, weak password, expired session, someone else's course, expired file link
 
 ### 10. Risks and open questions
 
