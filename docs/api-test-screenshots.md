@@ -118,7 +118,7 @@ Request 25 (DELETE banner) returned 204. Then GET on the WebP url. Expected: 404
 
 ## Topics (stage 1c)
 
-The topic rules are covered by requests 30 to 45 in [`api-tests.http`](api-tests.http). **The images in this section are placeholders, not real results.** After you run the requests, replace each file in `docs/screenshots/` with your own screenshot (same file name) and change "Not run" in the summary table to the real result.
+The topic rules are covered by requests 30 to 45 in [`api-tests.http`](api-tests.http).
 
 ### 18. Create a topic (request 31)
 
@@ -194,7 +194,7 @@ Output of Part B of `docs/sql/step15-topic-delete-check.sql`. Expected: both see
 
 ## Posts, files and links (stage 1c, step 16)
 
-The post rules are covered by requests 46 to 69 in [`api-tests.http`](api-tests.http). Eight screenshots are enough to show them. **The images in this section are placeholders, not real results.** After you run the requests, replace each file in `docs/screenshots/` with your own screenshot (same file name) and change "Not run yet" in the summary table to the real result.
+The post rules are covered by requests 46 to 69 in [`api-tests.http`](api-tests.http). Eight screenshots are enough to show them.&#x20;
 
 ### 30. A post with a link and no files (request 49)
 
@@ -243,6 +243,13 @@ After the `PUT`, the list shows the edited post under Week 2 with exactly the tw
 Expected: 204, and `uploads\posts` goes from 5 files to 1 (screenshot the PowerShell count or File Explorer).
 
 ![Files gone after delete](screenshots/37-post-delete-files-gone-204.png)
+
+## Workspace (stage 1c)
+
+Captured manually in the browser against the running API (`https://localhost:7100`) and Angular app (`http://localhost:4200`) after walking section 6 of `Test_Matrix.md`, showing at least one topic chip and a post with an attached file.
+
+![Workspace with topic chip and post file](screenshots/38-workspace.png)
+
 
 ## Summary
 

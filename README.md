@@ -6,11 +6,11 @@ A small full-stack app for keeping a list of courses. You can view, add, edit an
 
 | Part                                                                     | Where                   | Status                             |
 | ------------------------------------------------------------------------ | ----------------------- | ---------------------------------- |
-| ASP.NET Core Web API (.NET 10, controllers, EF Core, SQL Server Express) | `api/CourseCatalog.Api` | Courses CRUD and banner photos done |
-| Angular app (standalone components, reactive forms, SCSS)                | `web/`                  | Stage 1 screens done: list, search, sort, add, edit, delete, detail. Stage 1b banners: colour swatches and photo upload |
+| ASP.NET Core Web API (.NET 10, controllers, EF Core, SQL Server Express) | `api/CourseCatalog.Api` | Courses CRUD, banner photos, topics, posts, files and links done |
+| Angular app (standalone components, reactive forms, SCSS)                | `web/`                  | Stage 1 screens done: list, search, sort, add, edit, delete, detail. Stage 1b banners: colour swatches and photo upload. Stage 1c workspace on the detail page: topics, posts with files and links, a Files and links tab |
 | Project plan, API contract, notes                                        | `docs/`                 |                                    |
 
-Stage 1 is full CRUD with no login: search, sort, toasts, clickable cards and a detail page. Stage 1b adds a banner to each course (a colour or an uploaded photo); it is built and browser-checked against a stand-in API, and waits for a run against the real API. Stage 2 (sign in, private courses per user) is planned but not started. See `docs/Project_Plan.md`. Test results and the button audit are in `docs/Test_Matrix.md`.
+Stage 1 is full CRUD with no login: search, sort, toasts, clickable cards and a detail page. Stage 1b adds a banner to each course (a colour or an uploaded photo); it is built and browser-checked against a stand-in API, and waits for a run against the real API. Stage 1c turns the detail page into a course workspace: topics, posts with files and links, and a Files and links tab; it is built and unit-tested, and waits for a walk through every button in the browser with the real API. Stage 2 (sign in, private courses per user) is planned but not started. See `docs/Project_Plan.md`. Test results and the button audit are in `docs/Test_Matrix.md`.
 
 ## The API
 
@@ -25,6 +25,12 @@ Base URL: `https://localhost:7100`
 | `DELETE /api/courses/{id}` | 204                          | 404      |
 | `PUT /api/courses/{id}/banner` (multipart field `file`) | 200, the updated course | 400, 404 |
 | `DELETE /api/courses/{id}/banner` | 204                    | 404      |
+| `GET /api/courses/{id}/topics`, `POST` (`{ name }`), `PUT /{topicId}`, `DELETE /{topicId}` | 200 list with `postCount`, 201, 204, 204 | 400, 404 |
+| `GET /api/courses/{id}/posts` | 200, newest first, with files and links | 404 |
+| `POST /api/courses/{id}/posts` (multipart: `title`, `body`, `topicId`, `files`, `links` as JSON text) | 201 with a `Location` header | 400, 404, 413 |
+| `PUT /api/courses/{id}/posts/{postId}` (JSON `{ title, body, topicId, links }`) | 204 | 400, 404 |
+| `DELETE /api/courses/{id}/posts/{postId}` | 204 | 404 |
+| `GET` and `DELETE /api/courses/{id}/posts/{postId}/files/{fileId}` | 200 or 206 (file, Range supported), 204 | 404 |
 
 A course looks like `{ "id": 1, "title": "...", "description": "...", "bannerColor": "sage", "bannerImageUrl": "/uploads/banners/<guid>.png" }`. The title is trimmed, required, and 3 to 100 characters. The description is optional, up to 500 characters. `bannerColor` is null or one of `lilac`, `blush`, `sage`, `sand`, `sky`, `butter` (anything else is a 400); `bannerImageUrl` is null when there is no photo. Errors come back as ProblemDetails. Only `http://localhost:4200` is allowed by CORS.
 
@@ -39,6 +45,21 @@ A course can have a banner photo. When it has both a photo and a colour, the pho
 * **Cleanup:** replacing or removing a photo, or deleting the course, deletes the old file. Removing a photo keeps the colour.
 * **Bodies over about 30 MB** are stopped by the server with a 413 before the 2 MB check can run.
 
+## Posts, files and links (the course workspace)
+
+Open a course and the page below the course card has two tabs, **Posts** and **Files and links**. Topics work like folders: a post can sit under one topic, and deleting a topic keeps its posts under "No topic". A post has a title (3 to 100 characters), optional text (up to 2000), up to 5 files and up to 5 links.
+
+* **Where files go:** `api/CourseCatalog.Api/uploads/posts`. The API creates the folder at startup. Its contents are ignored by git (only `.gitkeep` is kept), so never commit uploads. Unlike banners, these files are **not** served as plain static files: they are downloaded only through `GET /api/courses/{id}/posts/{postId}/files/{fileId}`, with our own content type and `X-Content-Type-Options: nosniff`.
+* **Allowed types:** PDF, MP4, WebM, PNG, JPEG, WebP, DOCX, PPTX, XLSX and TXT. Not allowed: HTML, SVG, scripts, programs and ZIP. The API checks the file extension **and** the file's real signature, and both must agree, so an HTML file renamed `.pdf` is refused.
+* **Limits:** 5 files per post, 50 MB per file, 100 MB per post. A request body over 105 MB is stopped by the server with a 413 (some clients show a dropped connection instead). The app checks the count, size and type before uploading.
+* **Links:** `http` or `https` addresses only, up to 5 per post and 2000 characters each. `javascript:`, `data:`, `file:`, `ftp:`, spaces, a repeated address and an address with a user name or password are refused. The server never opens a link; the app shows it as text and opens it in a new tab.
+* **In the page:** a PDF opens in a new tab, a video plays in the page (with a Download link), an image shows a preview, and other files download. A progress bar with Cancel shows while uploading.
+* **Cleanup:** deleting a file, a post or the course deletes the files from disk.
+
+### Try it with the sample files
+
+`docs/test-files/` holds tiny valid files (`sample.pdf`, `sample.mp4`, `sample.webm`, `sample.png`, `sample.docx`, `sample.txt`) and files that must be refused (`html-renamed.pdf`, `program-renamed.pdf`, `archive.zip`, `icon.svg`). In the app, make a topic, then a post, and choose `sample.pdf` and `sample.mp4`; then try `archive.zip` and `html-renamed.pdf` and read the messages. For the API, send requests 30 to 69 in `docs/api-tests.http`. Two files are too big to keep in git, so make them when you need them and delete them afterwards (the commands are at the top of the matching sections of `docs/api-tests.http`): `too-large.png` (2 MB plus 1 byte) and `over-50mb.pdf`. Keep your own test videos under 10 MB.
+
 ## Prerequisites
 
 * [.NET 10 SDK](https://dotnet.microsoft.com/download)
@@ -50,7 +71,7 @@ A course can have a banner photo. When it has both a photo and a colour, the pho
 
 ## Create the database
 
-The connection string is in `api/CourseCatalog.Api/appsettings.json`. Change `NM\\SQLEXPRESS` to your own server name if it differs. Then create the database and the `Courses` table from the migration:
+The connection string is in `api/CourseCatalog.Api/appsettings.json`. Change `NM\\SQLEXPRESS` to your own server name if it differs. Then create the database and its tables (courses, topics, posts, files, links) from the migrations:
 
 ```powershell
 cd api/CourseCatalog.Api
@@ -85,4 +106,4 @@ cd web
 npm test -- --watch=false
 ```
 
-This runs the Angular unit tests (148 at the time of writing). The API is checked by hand with `docs/api-tests.http`. A production build is `npm run build` in `web/`.
+This runs the Angular unit tests (259 at the time of writing, including the workspace specs in `web/src/app/courses/workspace/workspace.spec.ts`). The API is checked by hand with `docs/api-tests.http`. A production build is `npm run build` in `web/`.

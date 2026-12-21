@@ -169,6 +169,110 @@ describe('Workspace', () => {
     expect(toasts.toasts()[0].message).toBe('Post deleted');
   });
 
+  it('adds a topic: a blank name sends nothing, a good one toasts "Topic added"', async () => {
+    await answer([]);
+    find('.new-topic').click();
+    await settle();
+    find<HTMLFormElement>('#topic-form').dispatchEvent(new Event('submit'));
+    await settle();
+    expect(toasts.toasts().map((t) => t.message)).toContain('Name is required.');
+
+    await type('#topic-name', 'Week 2');
+    find<HTMLFormElement>('#topic-form').dispatchEvent(new Event('submit'));
+    await settle();
+    const create = http.expectOne(`${base}/topics`);
+    expect(create.request.method).toBe('POST');
+    expect(create.request.body).toEqual({ name: 'Week 2' });
+    create.flush({ id: 4, name: 'Week 2', postCount: 0 });
+    await settle();
+    // The quiet re-read after the change.
+    http.expectOne(`${base}/topics`).flush([
+      { id: 3, name: 'Week 1', postCount: 0 },
+      { id: 4, name: 'Week 2', postCount: 0 },
+    ]);
+    http.expectOne(`${base}/posts`).flush([]);
+    await settle();
+
+    expect(toasts.toasts().map((t) => t.message)).toContain('Topic added');
+    const chips = Array.from(el.querySelectorAll('.chip'), (c) => c.textContent?.trim());
+    expect(chips).toContain('Week 2 (0)');
+  });
+
+  it('flags a disallowed file, sends nothing, and Remove drops it from the list', async () => {
+    await answer([]);
+    const picker = find<HTMLInputElement>('app-post-form input[type="file"]');
+    const chosen = [new File(['a'], 'notes.pdf'), new File(['b'], 'lesson.exe')];
+    Object.defineProperty(picker, 'files', { value: chosen, configurable: true });
+    picker.dispatchEvent(new Event('change'));
+    await settle();
+
+    const rows = () => el.querySelectorAll<HTMLElement>('ul[aria-label="Chosen files"] li');
+    expect(rows()).toHaveLength(2);
+    expect(el.textContent).toContain('lesson.exe is not an allowed file type.');
+
+    await type('#new-title', 'My post');
+    find('button.post').click();
+    await settle();
+    // No request: afterEach verifies nothing was sent.
+    expect(toasts.toasts()[0]).toMatchObject({
+      kind: 'error',
+      message: 'lesson.exe is not an allowed file type.',
+    });
+
+    rows()[1].querySelector('button')!.click();
+    await settle();
+    expect(rows()).toHaveLength(1);
+    expect(el.textContent).not.toContain('is not an allowed file type');
+  });
+
+  it('adds a link, refuses a bad link and a duplicate, and Remove drops it', async () => {
+    await answer([]);
+    const add = () => find('app-post-form .add-link').click();
+    const added = () => el.querySelectorAll('app-post-form ul[aria-label="Added links"] li');
+
+    await type('#new-url', 'ftp://example.com/file');
+    add();
+    await settle();
+    expect(el.textContent).toContain('That link must start with http:// or https://.');
+    expect(added()).toHaveLength(0);
+
+    await type('#new-url', 'https://example.com/reading');
+    await type('#new-label', 'Reading');
+    add();
+    await settle();
+    expect(added()).toHaveLength(1);
+    expect(added()[0].textContent).toContain('example.com');
+
+    await type('#new-url', 'https://EXAMPLE.com/reading');
+    add();
+    await settle();
+    expect(el.textContent).toContain('That link is already on this post.');
+    expect(added()).toHaveLength(1);
+
+    added()[0].querySelector('button')!.click();
+    await settle();
+    expect(added()).toHaveLength(0);
+  });
+
+  it('edits a post and saves it with "Post saved"', async () => {
+    await answer([post()]);
+    find('.edit').click();
+    await settle();
+    await type('#edit-1-title', 'Week 1 notes (final)');
+    find<HTMLFormElement>('app-post-card form').dispatchEvent(new Event('submit'));
+    await settle();
+
+    const update = http.expectOne(`${base}/posts/1`);
+    expect(update.request.method).toBe('PUT');
+    expect(update.request.body).toMatchObject({ title: 'Week 1 notes (final)', links: [] });
+    update.flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+    await answer([post({ title: 'Week 1 notes (final)' })]);
+
+    expect(toasts.toasts()[0].message).toBe('Post saved');
+    expect(el.querySelector('app-post-card h3')?.textContent).toContain('(final)');
+  });
+
   describe('Files and links', () => {
     const full = () =>
       post({
@@ -218,6 +322,44 @@ describe('Workspace', () => {
 
       expect(toasts.toasts()[0].message).toBe('File deleted');
       expect(rows()).toHaveLength(1);
+    });
+
+    it('filters by type and sorts by size', async () => {
+      const file = (id: string, name: string, sizeBytes: number, kind: 'pdf' | 'image') => ({
+        id,
+        name,
+        sizeBytes,
+        kind,
+        contentType: kind === 'pdf' ? 'application/pdf' : 'image/png',
+        url: `/api/courses/7/posts/1/files/${id}`,
+      });
+      await answer([
+        post({
+          files: [
+            file('f1', 'small.pdf', 1024, 'pdf'),
+            file('f2', 'photo.png', 5 * 1024 * 1024, 'image'),
+            file('f3', 'big.pdf', 9 * 1024 * 1024, 'pdf'),
+          ],
+        }),
+      ]);
+      const names = () =>
+        Array.from(el.querySelectorAll('app-files-tab .entry .title'), (t) =>
+          t.textContent?.trim(),
+        );
+      const pick = async (selector: string, value: string) => {
+        const select = find<HTMLSelectElement>(selector);
+        select.value = value;
+        select.dispatchEvent(new Event('change'));
+        await settle();
+      };
+
+      await pick('#files-type', 'pdf');
+      expect(names().sort()).toEqual(['big.pdf', 'small.pdf']);
+      expect(el.textContent).toContain('Showing 2 of 3 files');
+
+      await pick('#files-type', 'all');
+      await pick('#files-sort', 'largest');
+      expect(names()).toEqual(['big.pdf', 'photo.png', 'small.pdf']);
     });
 
     it('Go to post switches to the Posts tab', async () => {
