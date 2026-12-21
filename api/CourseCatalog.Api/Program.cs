@@ -1,5 +1,6 @@
 using CourseCatalog.Api.Data;
 using CourseCatalog.Api.Services;
+using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
@@ -28,6 +29,7 @@ builder.Services.AddIdentityApiEndpoints<IdentityUser>()
     .AddEntityFrameworkStores<AppDbContext>();
 
 builder.Services.AddSingleton<UploadService>();
+builder.Services.AddScoped<CourseAccessService>();
 builder.Services.AddScoped<CourseDeletionService>();
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi

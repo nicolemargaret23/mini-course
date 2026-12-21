@@ -3,6 +3,7 @@ using CourseCatalog.Api.Data;
 using CourseCatalog.Api.Dtos;
 using CourseCatalog.Api.Models;
 using CourseCatalog.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -11,12 +12,17 @@ using Microsoft.Net.Http.Headers;
 namespace CourseCatalog.Api.Controllers;
 
 /// <summary>
-/// Posts and their files and links. Check order on every endpoint: course (404, a course being deleted counts as
-/// missing), then post and file (404), then the fields (400, every problem in one response).
+/// Posts and their files and links. Check order on every endpoint: course (404, a course being deleted or not owned
+/// counts as missing), then post and file (404), then the fields (400, every problem in one response).
 /// </summary>
 [ApiController]
+[Authorize]
 [Route("api/courses/{courseId:int}/posts")]
-public class PostsController(AppDbContext db, UploadService uploads, ILogger<PostsController> logger) : ControllerBase
+public class PostsController(
+    AppDbContext db,
+    UploadService uploads,
+    CourseAccessService access,
+    ILogger<PostsController> logger) : ControllerBase
 {
     // 100 MB of files plus room for the form boundaries and text fields. Above this Kestrel answers 413.
     private const long MaxRequestBytes = PostUploadLimits.MaxTotalBytes + 5L * 1024 * 1024;
@@ -29,7 +35,10 @@ public class PostsController(AppDbContext db, UploadService uploads, ILogger<Pos
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<List<PostDto>>> GetAll(int courseId, CancellationToken ct)
     {
-        if (!await CourseExistsAsync(courseId, ct)) return CourseNotFound(courseId);
+        var ownerId = CourseAccessService.GetUserId(User);
+        if (ownerId is null) return Unauthorized();
+
+        if (!await access.ExistsOwnedActiveAsync(courseId, ownerId, ct)) return CourseNotFound(courseId);
 
         var posts = await db.Posts
             .AsNoTracking()
@@ -58,7 +67,10 @@ public class PostsController(AppDbContext db, UploadService uploads, ILogger<Pos
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult<PostDto>> Create(int courseId, [FromForm] PostCreateFormDto form, CancellationToken ct)
     {
-        if (!await CourseExistsAsync(courseId, ct)) return CourseNotFound(courseId);
+        var ownerId = CourseAccessService.GetUserId(User);
+        if (ownerId is null) return Unauthorized();
+
+        if (!await access.ExistsOwnedActiveAsync(courseId, ownerId, ct)) return CourseNotFound(courseId);
 
         var (title, body) = CheckTitleAndBody(form.Title, form.Body);
         await CheckTopicAsync(courseId, form.TopicId, ct);
@@ -138,7 +150,10 @@ public class PostsController(AppDbContext db, UploadService uploads, ILogger<Pos
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Update(int courseId, int postId, PostUpdateDto input, CancellationToken ct)
     {
-        if (!await CourseExistsAsync(courseId, ct)) return CourseNotFound(courseId);
+        var ownerId = CourseAccessService.GetUserId(User);
+        if (ownerId is null) return Unauthorized();
+
+        if (!await access.ExistsOwnedActiveAsync(courseId, ownerId, ct)) return CourseNotFound(courseId);
 
         var post = await db.Posts
             .Include(p => p.Links)
@@ -180,7 +195,10 @@ public class PostsController(AppDbContext db, UploadService uploads, ILogger<Pos
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(int courseId, int postId, CancellationToken ct)
     {
-        if (!await CourseExistsAsync(courseId, ct)) return CourseNotFound(courseId);
+        var ownerId = CourseAccessService.GetUserId(User);
+        if (ownerId is null) return Unauthorized();
+
+        if (!await access.ExistsOwnedActiveAsync(courseId, ownerId, ct)) return CourseNotFound(courseId);
 
         var post = await db.Posts
             .Include(p => p.Files)
@@ -201,7 +219,7 @@ public class PostsController(AppDbContext db, UploadService uploads, ILogger<Pos
 
     /// <summary>
     /// Streams one file with Range support (206). Our own content type, nosniff, and an attachment disposition
-    /// for everything except PDF, video and images.
+    /// for everything except PDF, video and images. Requires the owner's bearer token until signed links arrive in step 24.
     /// </summary>
     [HttpGet("{postId:int}/files/{fileId:guid}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -211,7 +229,10 @@ public class PostsController(AppDbContext db, UploadService uploads, ILogger<Pos
     public async Task<IActionResult> Download(
         int courseId, int postId, Guid fileId, CancellationToken ct, [FromQuery] bool download = false)
     {
-        if (!await CourseExistsAsync(courseId, ct)) return CourseNotFound(courseId);
+        var ownerId = CourseAccessService.GetUserId(User);
+        if (ownerId is null) return Unauthorized();
+
+        if (!await access.ExistsOwnedActiveAsync(courseId, ownerId, ct)) return CourseNotFound(courseId);
         if (!await PostExistsAsync(courseId, postId, ct)) return PostNotFound(courseId, postId);
 
         var file = await db.PostFiles
@@ -267,7 +288,10 @@ public class PostsController(AppDbContext db, UploadService uploads, ILogger<Pos
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteFile(int courseId, int postId, Guid fileId, CancellationToken ct)
     {
-        if (!await CourseExistsAsync(courseId, ct)) return CourseNotFound(courseId);
+        var ownerId = CourseAccessService.GetUserId(User);
+        if (ownerId is null) return Unauthorized();
+
+        if (!await access.ExistsOwnedActiveAsync(courseId, ownerId, ct)) return CourseNotFound(courseId);
         if (!await PostExistsAsync(courseId, postId, ct)) return PostNotFound(courseId, postId);
 
         var file = await db.PostFiles.FirstOrDefaultAsync(f => f.Id == fileId && f.PostId == postId, ct);
@@ -371,9 +395,6 @@ public class PostsController(AppDbContext db, UploadService uploads, ILogger<Pos
     }
 
     // ---------- helpers ----------
-
-    private Task<bool> CourseExistsAsync(int courseId, CancellationToken ct) =>
-        db.Courses.AnyAsync(c => c.Id == courseId && c.DeletedAt == null, ct);
 
     private Task<bool> PostExistsAsync(int courseId, int postId, CancellationToken ct) =>
         db.Posts.AnyAsync(p => p.Id == postId && p.CourseId == courseId, ct);

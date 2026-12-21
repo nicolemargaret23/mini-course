@@ -1,10 +1,16 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Identity;
 
 namespace CourseCatalog.Api.Models;
 
 public class Course
 {
     public int Id { get; set; }
+
+    [Required]
+    public string OwnerId { get; set; } = string.Empty;
+
+    public IdentityUser? Owner { get; set; }
 
     [Required]
     [MaxLength(100)]

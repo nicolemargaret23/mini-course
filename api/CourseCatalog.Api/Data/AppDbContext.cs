@@ -17,6 +17,18 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     {
         base.OnModelCreating(modelBuilder);
 
+        modelBuilder.Entity<Course>(b =>
+        {
+            b.Property(c => c.OwnerId).IsRequired();
+            b.HasIndex(c => c.OwnerId);
+
+            b.HasOne(c => c.Owner)
+                .WithMany()
+                .HasForeignKey(c => c.OwnerId)
+                .IsRequired()
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
         modelBuilder.Entity<Topic>(b =>
         {
             // Case-insensitive on purpose, so "Week 1" and "WEEK 1" collide whatever the server's default collation is.

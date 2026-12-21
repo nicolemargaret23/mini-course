@@ -2,22 +2,31 @@ using CourseCatalog.Api.Data;
 using CourseCatalog.Api.Dtos;
 using CourseCatalog.Api.Models;
 using CourseCatalog.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace CourseCatalog.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/courses")]
-public class CoursesController(AppDbContext db, UploadService uploads, CourseDeletionService deletion) : ControllerBase
+public class CoursesController(
+    AppDbContext db,
+    UploadService uploads,
+    CourseDeletionService deletion,
+    CourseAccessService access) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType<List<CourseDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<List<CourseDto>>> GetAll(CancellationToken ct)
     {
+        var ownerId = CourseAccessService.GetUserId(User);
+        if (ownerId is null) return Unauthorized();
+
         var courses = await db.Courses
             .AsNoTracking()
-            .Where(c => c.DeletedAt == null)
+            .Where(c => c.DeletedAt == null && c.OwnerId == ownerId)
             .OrderBy(c => c.Id)
             .ToListAsync(ct);
 
@@ -29,10 +38,10 @@ public class CoursesController(AppDbContext db, UploadService uploads, CourseDel
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<CourseDto>> GetById(int id, CancellationToken ct)
     {
-        var course = await db.Courses
-            .AsNoTracking()
-            .FirstOrDefaultAsync(c => c.Id == id && c.DeletedAt == null, ct);
+        var ownerId = CourseAccessService.GetUserId(User);
+        if (ownerId is null) return Unauthorized();
 
+        var course = await access.FindOwnedActiveAsync(id, ownerId, ct, asNoTracking: true);
         return course is null ? NotFoundProblem(id) : ToDto(course);
     }
 
@@ -41,8 +50,12 @@ public class CoursesController(AppDbContext db, UploadService uploads, CourseDel
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<CourseDto>> Create(CourseInputDto input, CancellationToken ct)
     {
+        var ownerId = CourseAccessService.GetUserId(User);
+        if (ownerId is null) return Unauthorized();
+
         var course = new Course
         {
+            OwnerId = ownerId,
             Title = input.Title,
             Description = input.Description,
             BannerColor = input.BannerColor,
@@ -59,7 +72,10 @@ public class CoursesController(AppDbContext db, UploadService uploads, CourseDel
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Update(int id, CourseInputDto input, CancellationToken ct)
     {
-        var course = await FindActiveAsync(id, ct);
+        var ownerId = CourseAccessService.GetUserId(User);
+        if (ownerId is null) return Unauthorized();
+
+        var course = await access.FindOwnedActiveAsync(id, ownerId, ct);
         if (course is null) return NotFoundProblem(id);
 
         // Full replace of the editable fields. The photo (BannerImagePath) is only changed by the banner endpoints.
@@ -76,9 +92,12 @@ public class CoursesController(AppDbContext db, UploadService uploads, CourseDel
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
     {
+        var ownerId = CourseAccessService.GetUserId(User);
+        if (ownerId is null) return Unauthorized();
+
         // Hide the course, delete its files (posts, then banner), then delete the rows.
         // A file or row that cannot be removed keeps the course hidden; it is finished at the next API start.
-        var deleted = await deletion.DeleteAsync(id, ct);
+        var deleted = await deletion.DeleteAsync(id, ownerId, ct);
         if (!deleted) return NotFoundProblem(id);
 
         return NoContent();
@@ -93,7 +112,10 @@ public class CoursesController(AppDbContext db, UploadService uploads, CourseDel
     public async Task<ActionResult<CourseDto>> UploadBanner(
         int id, [FromForm(Name = "file")] IFormFile? file, CancellationToken ct)
     {
-        var course = await FindActiveAsync(id, ct);
+        var ownerId = CourseAccessService.GetUserId(User);
+        if (ownerId is null) return Unauthorized();
+
+        var course = await access.FindOwnedActiveAsync(id, ownerId, ct);
         if (course is null) return NotFoundProblem(id);
 
         if (file is null) return FileProblem(UploadRules.Banner.WrongTypeMessage);
@@ -137,7 +159,10 @@ public class CoursesController(AppDbContext db, UploadService uploads, CourseDel
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteBanner(int id, CancellationToken ct)
     {
-        var course = await FindActiveAsync(id, ct);
+        var ownerId = CourseAccessService.GetUserId(User);
+        if (ownerId is null) return Unauthorized();
+
+        var course = await access.FindOwnedActiveAsync(id, ownerId, ct);
         if (course is null) return NotFoundProblem(id);
 
         var oldName = course.BannerImagePath;
@@ -150,10 +175,6 @@ public class CoursesController(AppDbContext db, UploadService uploads, CourseDel
 
         return NoContent();
     }
-
-    // A course that is being deleted (DeletedAt set) counts as not found everywhere.
-    private Task<Course?> FindActiveAsync(int id, CancellationToken ct) =>
-        db.Courses.FirstOrDefaultAsync(c => c.Id == id && c.DeletedAt == null, ct);
 
     private static CourseDto ToDto(Course c) =>
         new(c.Id, c.Title, c.Description, c.BannerColor,

@@ -1,6 +1,8 @@
 using CourseCatalog.Api.Data;
 using CourseCatalog.Api.Dtos;
 using CourseCatalog.Api.Models;
+using CourseCatalog.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -9,11 +11,12 @@ namespace CourseCatalog.Api.Controllers;
 
 /// <summary>
 /// Topics organise a course's posts. Check order for every endpoint: course (404), then topic (404), then the name (400).
-/// A course that is being deleted (DeletedAt set) counts as not found.
+/// A course that is being deleted (DeletedAt set) or not owned by the caller counts as not found.
 /// </summary>
 [ApiController]
+[Authorize]
 [Route("api/courses/{courseId:int}/topics")]
-public class TopicsController(AppDbContext db) : ControllerBase
+public class TopicsController(AppDbContext db, CourseAccessService access) : ControllerBase
 {
     private const string NameRequired = "Name is required.";
     private const string NameLength = "Name must be 2 to 60 characters.";
@@ -24,7 +27,10 @@ public class TopicsController(AppDbContext db) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<List<TopicDto>>> GetAll(int courseId, CancellationToken ct)
     {
-        if (!await CourseExistsAsync(courseId, ct)) return CourseNotFound(courseId);
+        var ownerId = CourseAccessService.GetUserId(User);
+        if (ownerId is null) return Unauthorized();
+
+        if (!await access.ExistsOwnedActiveAsync(courseId, ownerId, ct)) return CourseNotFound(courseId);
 
         // A to Z by name (the column is case-insensitive).
         var topics = await db.Topics
@@ -43,7 +49,10 @@ public class TopicsController(AppDbContext db) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<TopicDto>> Create(int courseId, TopicInputDto input, CancellationToken ct)
     {
-        if (!await CourseExistsAsync(courseId, ct)) return CourseNotFound(courseId);
+        var ownerId = CourseAccessService.GetUserId(User);
+        if (ownerId is null) return Unauthorized();
+
+        if (!await access.ExistsOwnedActiveAsync(courseId, ownerId, ct)) return CourseNotFound(courseId);
 
         var error = await CheckNameAsync(courseId, 0, input.Name, ct);
         if (error is not null) return NameProblem(error);
@@ -70,7 +79,10 @@ public class TopicsController(AppDbContext db) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Rename(int courseId, int topicId, TopicInputDto input, CancellationToken ct)
     {
-        if (!await CourseExistsAsync(courseId, ct)) return CourseNotFound(courseId);
+        var ownerId = CourseAccessService.GetUserId(User);
+        if (ownerId is null) return Unauthorized();
+
+        if (!await access.ExistsOwnedActiveAsync(courseId, ownerId, ct)) return CourseNotFound(courseId);
 
         var topic = await db.Topics.FirstOrDefaultAsync(t => t.Id == topicId && t.CourseId == courseId, ct);
         if (topic is null) return TopicNotFound(courseId, topicId);
@@ -98,7 +110,10 @@ public class TopicsController(AppDbContext db) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(int courseId, int topicId, CancellationToken ct)
     {
-        if (!await CourseExistsAsync(courseId, ct)) return CourseNotFound(courseId);
+        var ownerId = CourseAccessService.GetUserId(User);
+        if (ownerId is null) return Unauthorized();
+
+        if (!await access.ExistsOwnedActiveAsync(courseId, ownerId, ct)) return CourseNotFound(courseId);
 
         var exists = await db.Topics.AnyAsync(t => t.Id == topicId && t.CourseId == courseId, ct);
         if (!exists) return TopicNotFound(courseId, topicId);
@@ -121,9 +136,6 @@ public class TopicsController(AppDbContext db) : ControllerBase
 
         return NoContent();
     }
-
-    private Task<bool> CourseExistsAsync(int courseId, CancellationToken ct) =>
-        db.Courses.AnyAsync(c => c.Id == courseId && c.DeletedAt == null, ct);
 
     /// <summary>
     /// The name rules, in order: required, 2 to 60 characters, not used by another topic of this course (ignoring case).

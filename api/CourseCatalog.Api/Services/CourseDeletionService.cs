@@ -11,10 +11,11 @@ namespace CourseCatalog.Api.Services;
 /// </summary>
 public sealed class CourseDeletionService(AppDbContext db, UploadService uploads, ILogger<CourseDeletionService> logger)
 {
-    /// <summary>Returns false when there is no such (visible) course. Once the course is hidden, the answer is always true.</summary>
-    public async Task<bool> DeleteAsync(int id, CancellationToken ct)
+    /// <summary>Returns false when there is no such (visible, owned) course. Once hidden, the answer is always true.</summary>
+    public async Task<bool> DeleteAsync(int id, string ownerId, CancellationToken ct)
     {
-        var course = await db.Courses.FirstOrDefaultAsync(c => c.Id == id && c.DeletedAt == null, ct);
+        var course = await db.Courses.FirstOrDefaultAsync(
+            c => c.Id == id && c.DeletedAt == null && c.OwnerId == ownerId, ct);
         if (course is null) return false;
 
         // 1. Hide. From here on no endpoint can see the course.
@@ -71,7 +72,7 @@ public sealed class CourseDeletionService(AppDbContext db, UploadService uploads
         }
     }
 
-    /// <summary>Finishes every course that was hidden but not removed. Returns how many rows were removed.</summary>
+    /// <summary>Finishes every course that was hidden but not removed across all owners. Returns how many rows were removed.</summary>
     public async Task<int> SweepAsync(CancellationToken ct)
     {
         var hidden = await db.Courses.Where(c => c.DeletedAt != null).ToListAsync(ct);
