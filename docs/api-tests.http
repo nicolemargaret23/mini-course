@@ -1,12 +1,73 @@
+# =====================================================================
+# RUN ORDER (VS Code REST Client: send requests top to bottom)
+#
+#   1. Setup 0a-0d first: register and log in User A and User B.
+#      loginA -> {{userAToken}} / {{ownerToken}},  loginB -> {{userBToken}}.
+#   2. Stage 1, 1b, 1c (requests 1-69) use User A's token. Request 69 deletes the post course.
+#   3. Stage 2 (requests 70-95) builds its own course and post. Needs both logins.
+#
+# Token needed per request:
+#   User A : 1-69, 70-73, 85, 90, 95
+#   User B : 81-84, 86-89
+#   None   : Setup 0a-0d, static banner GETs (16, 18, 26, 29), 74-80, 91-94
+# =====================================================================
+
 @host = https://localhost:7100
+
+### Setup 0a: Register User A (ignore 400 if already registered)
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "user-a@example.com",
+  "password": "StrongPassword123!"
+}
+
+### Setup 0b: Login User A (run this first before Stage 1 / 1b / 1c / step 16)
+# @name loginA
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "user-a@example.com",
+  "password": "StrongPassword123!"
+}
+
+###
+@ownerToken = {{loginA.response.body.$.accessToken}}
+@userAToken = {{loginA.response.body.$.accessToken}}
+
+### Setup 0c: Register User B (ignore 400 if already registered)
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "user-b@example.com",
+  "password": "StrongPassword123!"
+}
+
+### Setup 0d: Login User B (run before cross-user tests)
+# @name loginB
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "user-b@example.com",
+  "password": "StrongPassword123!"
+}
+
+###
+@userBToken = {{loginB.response.body.$.accessToken}}
 
 ### 1. List all courses
 GET {{host}}/api/courses
+Authorization: Bearer {{ownerToken}}
 Accept: application/json
 
 ### 2. Create a course (201 + Location). Later requests reuse its id.
 # @name createCourse
 POST {{host}}/api/courses
+Authorization: Bearer {{ownerToken}}
 Content-Type: application/json
 
 {
@@ -19,10 +80,12 @@ Content-Type: application/json
 
 ### 3. Get the course by id (200)
 GET {{host}}/api/courses/{{courseId}}
+Authorization: Bearer {{ownerToken}}
 Accept: application/json
 
 ### 4. Update the course (204)
 PUT {{host}}/api/courses/{{courseId}}
+Authorization: Bearer {{ownerToken}}
 Content-Type: application/json
 
 {
@@ -32,11 +95,13 @@ Content-Type: application/json
 
 ### 5. Delete the course (204)
 DELETE {{host}}/api/courses/{{courseId}}
+Authorization: Bearer {{ownerToken}}
 
 ### ---------- Failure cases ----------
 
 ### 6. Blank title, whitespace only (400)
 POST {{host}}/api/courses
+Authorization: Bearer {{ownerToken}}
 Content-Type: application/json
 
 {
@@ -46,6 +111,7 @@ Content-Type: application/json
 
 ### 7. Title with 2 characters (400)
 POST {{host}}/api/courses
+Authorization: Bearer {{ownerToken}}
 Content-Type: application/json
 
 {
@@ -55,6 +121,7 @@ Content-Type: application/json
 
 ### 8. Title with 101 characters (400)
 POST {{host}}/api/courses
+Authorization: Bearer {{ownerToken}}
 Content-Type: application/json
 
 {
@@ -64,10 +131,12 @@ Content-Type: application/json
 
 ### 9. GET a course that does not exist (404)
 GET {{host}}/api/courses/99999
+Authorization: Bearer {{ownerToken}}
 Accept: application/json
 
 ### 10. PUT a course that does not exist (404)
 PUT {{host}}/api/courses/99999
+Authorization: Bearer {{ownerToken}}
 Content-Type: application/json
 
 {
@@ -77,6 +146,7 @@ Content-Type: application/json
 
 ### 11. DELETE a course that does not exist (404)
 DELETE {{host}}/api/courses/99999
+Authorization: Bearer {{ownerToken}}
 
 
 ### =====================================================================
@@ -93,6 +163,7 @@ DELETE {{host}}/api/courses/99999
 
 ### 12. POST a course with bannerColor "purple" (400, error under bannerColor)
 POST {{host}}/api/courses
+Authorization: Bearer {{ownerToken}}
 Content-Type: application/json
 
 {
@@ -104,6 +175,7 @@ Content-Type: application/json
 ### 13. POST a course with bannerColor "sage" (201, body has bannerColor "sage" and bannerImageUrl null)
 # @name bannerCourse
 POST {{host}}/api/courses
+Authorization: Bearer {{ownerToken}}
 Content-Type: application/json
 
 {
@@ -117,6 +189,7 @@ Content-Type: application/json
 
 ### 14. PUT bannerColor "purple" (400, error under bannerColor)
 PUT {{host}}/api/courses/{{bannerId}}
+Authorization: Bearer {{ownerToken}}
 Content-Type: application/json
 
 {
@@ -130,6 +203,7 @@ Content-Type: application/json
 ### 15. Upload a PNG (200, bannerImageUrl ends with .png). uploads/banners holds 1 file.
 # @name uploadPng
 PUT {{host}}/api/courses/{{bannerId}}/banner
+Authorization: Bearer {{ownerToken}}
 Content-Type: multipart/form-data; boundary=BannerBoundary
 
 --BannerBoundary
@@ -147,6 +221,7 @@ GET {{host}}{{urlPng}}
 
 ### 17. Upload a JPEG: replaces the PNG (200, bannerImageUrl ends with .jpg). Still 1 file.
 PUT {{host}}/api/courses/{{bannerId}}/banner
+Authorization: Bearer {{ownerToken}}
 Content-Type: multipart/form-data; boundary=BannerBoundary
 
 --BannerBoundary
@@ -162,6 +237,7 @@ GET {{host}}{{urlPng}}
 ### 19. Upload a WebP: replaces the JPEG (200, bannerImageUrl ends with .webp). Still 1 file.
 # @name uploadWebp
 PUT {{host}}/api/courses/{{bannerId}}/banner
+Authorization: Bearer {{ownerToken}}
 Content-Type: multipart/form-data; boundary=BannerBoundary
 
 --BannerBoundary
@@ -178,6 +254,7 @@ Content-Type: image/webp
 
 ### 20. A text file renamed to .png, sent as image/png (400, error under file)
 PUT {{host}}/api/courses/{{bannerId}}/banner
+Authorization: Bearer {{ownerToken}}
 Content-Type: multipart/form-data; boundary=BannerBoundary
 
 --BannerBoundary
@@ -189,6 +266,7 @@ Content-Type: image/png
 
 ### 21. A file over 2 MB (400, "Photo must be 2 MB or smaller."). Needs docs/test-files/too-large.png, see the top of this section.
 PUT {{host}}/api/courses/{{bannerId}}/banner
+Authorization: Bearer {{ownerToken}}
 Content-Type: multipart/form-data; boundary=BannerBoundary
 
 --BannerBoundary
@@ -200,6 +278,7 @@ Content-Type: image/png
 
 ### 22. No file part at all (400, error under file)
 PUT {{host}}/api/courses/{{bannerId}}/banner
+Authorization: Bearer {{ownerToken}}
 Content-Type: multipart/form-data; boundary=BannerBoundary
 
 --BannerBoundary
@@ -210,6 +289,7 @@ there is no file in this request
 
 ### 23. An SVG (400, "Use a PNG, JPEG or WebP image.")
 PUT {{host}}/api/courses/{{bannerId}}/banner
+Authorization: Bearer {{ownerToken}}
 Content-Type: multipart/form-data; boundary=BannerBoundary
 
 --BannerBoundary
@@ -221,6 +301,7 @@ Content-Type: image/svg+xml
 
 ### 24. Upload a valid PNG to course 99999 (404)
 PUT {{host}}/api/courses/99999/banner
+Authorization: Bearer {{ownerToken}}
 Content-Type: multipart/form-data; boundary=BannerBoundary
 
 --BannerBoundary
@@ -234,6 +315,7 @@ Content-Type: image/png
 
 ### 25. DELETE the banner (204). uploads/banners is now empty.
 DELETE {{host}}/api/courses/{{bannerId}}/banner
+Authorization: Bearer {{ownerToken}}
 
 ### 26. The WebP's file is gone (404)
 GET {{host}}{{urlWebp}}
@@ -243,6 +325,7 @@ GET {{host}}{{urlWebp}}
 ### 27. Upload a PNG again (200). uploads/banners holds 1 file.
 # @name uploadPng2
 PUT {{host}}/api/courses/{{bannerId}}/banner
+Authorization: Bearer {{ownerToken}}
 Content-Type: multipart/form-data; boundary=BannerBoundary
 
 --BannerBoundary
@@ -257,6 +340,7 @@ Content-Type: image/png
 
 ### 28. DELETE the course (204). uploads/banners is empty again.
 DELETE {{host}}/api/courses/{{bannerId}}
+Authorization: Bearer {{ownerToken}}
 
 ### 29. The photo's file is gone (404)
 GET {{host}}{{urlPng2}}
@@ -275,6 +359,7 @@ GET {{host}}{{urlPng2}}
 ### 30. Create a course for the topic tests (201)
 # @name topicCourse
 POST {{host}}/api/courses
+Authorization: Bearer {{ownerToken}}
 Content-Type: application/json
 
 {
@@ -288,6 +373,7 @@ Content-Type: application/json
 ### 31. Create a topic with spaces around the name (201, body name "Week 1", postCount 0, Location ends /topics/<id>)
 # @name weekOne
 POST {{host}}/api/courses/{{topicCourseId}}/topics
+Authorization: Bearer {{ownerToken}}
 Content-Type: application/json
 
 {
@@ -299,6 +385,7 @@ Content-Type: application/json
 
 ### 32. Same name in a different case (400, "A topic with that name already exists." under name)
 POST {{host}}/api/courses/{{topicCourseId}}/topics
+Authorization: Bearer {{ownerToken}}
 Content-Type: application/json
 
 {
@@ -307,6 +394,7 @@ Content-Type: application/json
 
 ### 33. Blank name, spaces only (400, "Name is required." under name)
 POST {{host}}/api/courses/{{topicCourseId}}/topics
+Authorization: Bearer {{ownerToken}}
 Content-Type: application/json
 
 {
@@ -315,6 +403,7 @@ Content-Type: application/json
 
 ### 34. 1 character (400, "Name must be 2 to 60 characters." under name)
 POST {{host}}/api/courses/{{topicCourseId}}/topics
+Authorization: Bearer {{ownerToken}}
 Content-Type: application/json
 
 {
@@ -323,6 +412,7 @@ Content-Type: application/json
 
 ### 35. 61 characters (400, "Name must be 2 to 60 characters." under name)
 POST {{host}}/api/courses/{{topicCourseId}}/topics
+Authorization: Bearer {{ownerToken}}
 Content-Type: application/json
 
 {
@@ -332,6 +422,7 @@ Content-Type: application/json
 ### 36. Create a second topic "Week 2" (201). Needed for request 38.
 # @name weekTwo
 POST {{host}}/api/courses/{{topicCourseId}}/topics
+Authorization: Bearer {{ownerToken}}
 Content-Type: application/json
 
 {
@@ -343,6 +434,7 @@ Content-Type: application/json
 
 ### 37. Rename "Week 1" to "Week One" (204)
 PUT {{host}}/api/courses/{{topicCourseId}}/topics/{{weekOneId}}
+Authorization: Bearer {{ownerToken}}
 Content-Type: application/json
 
 {
@@ -351,6 +443,7 @@ Content-Type: application/json
 
 ### 38. Rename "Week 2" to "WEEK ONE", a name another topic already has (400, "A topic with that name already exists." under name)
 PUT {{host}}/api/courses/{{topicCourseId}}/topics/{{weekTwoId}}
+Authorization: Bearer {{ownerToken}}
 Content-Type: application/json
 
 {
@@ -360,6 +453,7 @@ Content-Type: application/json
 ### 39. Create the topic "Delete me" (201)
 # @name deleteMe
 POST {{host}}/api/courses/{{topicCourseId}}/topics
+Authorization: Bearer {{ownerToken}}
 Content-Type: application/json
 
 {
@@ -372,25 +466,31 @@ Content-Type: application/json
 ### 40. FIRST run PART A of docs/sql/step15-topic-delete-check.sql in SSMS (it adds 2 posts under "Delete me").
 # Then send this: list topics (200, A to Z: "Delete me" with postCount 2, "Week 2", "Week One")
 GET {{host}}/api/courses/{{topicCourseId}}/topics
+Authorization: Bearer {{ownerToken}}
 Accept: application/json
 
 ### 41. DELETE "Delete me" while it has 2 posts (204)
 DELETE {{host}}/api/courses/{{topicCourseId}}/topics/{{deleteMeId}}
+Authorization: Bearer {{ownerToken}}
 
 ### 42. Now run PART B of docs/sql/step15-topic-delete-check.sql in SSMS (both posts still exist, TopicId is NULL).
 # Then send this: list topics (200, "Delete me" is gone; "Week 2" and "Week One" remain)
 GET {{host}}/api/courses/{{topicCourseId}}/topics
+Authorization: Bearer {{ownerToken}}
 Accept: application/json
 
 ### 43. List topics of course 99999 (404, title "Course not found")
 GET {{host}}/api/courses/99999/topics
+Authorization: Bearer {{ownerToken}}
 Accept: application/json
 
 ### 44. DELETE topic 99999 in the test course (404, title "Topic not found")
 DELETE {{host}}/api/courses/{{topicCourseId}}/topics/99999
+Authorization: Bearer {{ownerToken}}
 
 ### 45. DELETE the test course (204). Its topics and posts go with it.
 DELETE {{host}}/api/courses/{{topicCourseId}}
+Authorization: Bearer {{ownerToken}}
 
 
 ### =====================================================================
@@ -409,6 +509,7 @@ DELETE {{host}}/api/courses/{{topicCourseId}}
 ### 46. Create a course for the post tests (201)
 # @name postCourse
 POST {{host}}/api/courses
+Authorization: Bearer {{ownerToken}}
 Content-Type: application/json
 
 {
@@ -422,6 +523,7 @@ Content-Type: application/json
 ### 47. Create the topic "Week 1" (201)
 # @name topic1
 POST {{host}}/api/courses/{{postCourseId}}/topics
+Authorization: Bearer {{ownerToken}}
 Content-Type: application/json
 
 { "name": "Week 1" }
@@ -432,6 +534,7 @@ Content-Type: application/json
 ### 48. Create the topic "Week 2" (201)
 # @name topic2
 POST {{host}}/api/courses/{{postCourseId}}/topics
+Authorization: Bearer {{ownerToken}}
 Content-Type: application/json
 
 { "name": "Week 2" }
@@ -444,6 +547,7 @@ Content-Type: application/json
 ### 49. Create a post with NO files and one valid https link (201, files is empty, links[0].host is "example.com", topicId is Week 1). uploads/posts holds 0 files.
 # @name postNoFiles
 POST {{host}}/api/courses/{{postCourseId}}/posts
+Authorization: Bearer {{ownerToken}}
 Content-Type: multipart/form-data; boundary=PostBoundary
 
 --PostBoundary
@@ -469,6 +573,7 @@ Content-Disposition: form-data; name="links"
 
 ### 50. Five refused links in one post: javascript:, data:, file:, ftp: and a URL with a password (400, five messages under links, each naming its link)
 POST {{host}}/api/courses/{{postCourseId}}/posts
+Authorization: Bearer {{ownerToken}}
 Content-Type: multipart/form-data; boundary=PostBoundary
 
 --PostBoundary
@@ -483,6 +588,7 @@ Content-Disposition: form-data; name="links"
 
 ### 51. A sixth link (400, "A post can have up to 5 links." under links)
 POST {{host}}/api/courses/{{postCourseId}}/posts
+Authorization: Bearer {{ownerToken}}
 Content-Type: multipart/form-data; boundary=PostBoundary
 
 --PostBoundary
@@ -497,6 +603,7 @@ Content-Disposition: form-data; name="links"
 
 ### 52. The same link twice, written two ways (400, "Link 2 (...): That link is already in this post." under links)
 POST {{host}}/api/courses/{{postCourseId}}/posts
+Authorization: Bearer {{ownerToken}}
 Content-Type: multipart/form-data; boundary=PostBoundary
 
 --PostBoundary
@@ -511,6 +618,7 @@ Content-Disposition: form-data; name="links"
 
 ### 53. A 2001-character URL (400, "URL must be 2000 characters or fewer." under links)
 POST {{host}}/api/courses/{{postCourseId}}/posts
+Authorization: Bearer {{ownerToken}}
 Content-Type: multipart/form-data; boundary=PostBoundary
 
 --PostBoundary
@@ -528,6 +636,7 @@ Content-Disposition: form-data; name="links"
 ### 54. Create a post with a PDF and an MP4 (201, two files, each with kind, contentType and url). uploads/posts holds 2 files.
 # @name postFiles
 POST {{host}}/api/courses/{{postCourseId}}/posts
+Authorization: Bearer {{ownerToken}}
 Content-Type: multipart/form-data; boundary=PostBoundary
 
 --PostBoundary
@@ -562,6 +671,7 @@ Content-Type: application/pdf
 ### 55. Create a post with a WebM, a PNG, a DOCX and a TXT (201, four files). uploads/posts holds 6 files.
 # @name postOther
 POST {{host}}/api/courses/{{postCourseId}}/posts
+Authorization: Bearer {{ownerToken}}
 Content-Type: multipart/form-data; boundary=PostBoundary
 
 --PostBoundary
@@ -597,6 +707,7 @@ Content-Type: text/plain
 
 ### 56. A 2-character title (400, "Title must be at least 3 characters." under title)
 POST {{host}}/api/courses/{{postCourseId}}/posts
+Authorization: Bearer {{ownerToken}}
 Content-Type: multipart/form-data; boundary=PostBoundary
 
 --PostBoundary
@@ -607,6 +718,7 @@ ab
 
 ### 57. Four bad files in one post: HTML named .pdf, a program named .pdf, a ZIP and an SVG (400, four messages under files, each starting with its file name)
 POST {{host}}/api/courses/{{postCourseId}}/posts
+Authorization: Bearer {{ownerToken}}
 Content-Type: multipart/form-data; boundary=PostBoundary
 
 --PostBoundary
@@ -637,6 +749,7 @@ Content-Type: image/svg+xml
 
 ### 58. Six files (400, "You can attach up to 5 files." under files)
 POST {{host}}/api/courses/{{postCourseId}}/posts
+Authorization: Bearer {{ownerToken}}
 Content-Type: multipart/form-data; boundary=PostBoundary
 
 --PostBoundary
@@ -677,6 +790,7 @@ Content-Type: text/plain
 
 ### 59. A file over 50 MB (400, "over-50mb.pdf: File must be 50 MB or smaller." under files). Needs docs/test-files/over-50mb.pdf, see the top of this section.
 POST {{host}}/api/courses/{{postCourseId}}/posts
+Authorization: Bearer {{ownerToken}}
 Content-Type: multipart/form-data; boundary=PostBoundary
 
 --PostBoundary
@@ -692,6 +806,7 @@ Content-Type: application/pdf
 
 ### 60. A topicId that does not exist in this course (400, "That topic does not belong to this course." under topicId)
 POST {{host}}/api/courses/{{postCourseId}}/posts
+Authorization: Bearer {{ownerToken}}
 Content-Type: multipart/form-data; boundary=PostBoundary
 
 --PostBoundary
@@ -706,6 +821,7 @@ Content-Disposition: form-data; name="topicId"
 
 ### 61. Create a post in course 99999 (404, title "Course not found")
 POST {{host}}/api/courses/99999/posts
+Authorization: Bearer {{ownerToken}}
 Content-Type: multipart/form-data; boundary=PostBoundary
 
 --PostBoundary
@@ -716,6 +832,7 @@ No such course
 
 ### 62. PUT post 99999 (404, title "Post not found")
 PUT {{host}}/api/courses/{{postCourseId}}/posts/99999
+Authorization: Bearer {{ownerToken}}
 Content-Type: application/json
 
 { "title": "No such post", "body": null, "topicId": null, "links": [] }
@@ -724,6 +841,7 @@ Content-Type: application/json
 
 ### 63. PUT the request 49 post: move it from Week 1 to Week 2 and replace its one link with two new ones (204)
 PUT {{host}}/api/courses/{{postCourseId}}/posts/{{postNoFilesId}}
+Authorization: Bearer {{ownerToken}}
 Content-Type: application/json
 
 {
@@ -738,57 +856,225 @@ Content-Type: application/json
 
 ### 64. List the posts (200, newest first: "Other file types", then "Lecture one", then the edited "Notes post" with topicId = Week 2 and exactly the two new links, no example.com link)
 GET {{host}}/api/courses/{{postCourseId}}/posts
+Authorization: Bearer {{ownerToken}}
 Accept: application/json
 
 ### ---------- Download ----------
 
 ### 65. Download the PDF (200, Content-Type application/pdf, X-Content-Type-Options: nosniff, Content-Disposition: inline, Accept-Ranges: bytes)
 GET {{host}}/api/courses/{{postCourseId}}/posts/{{postFilesId}}/files/{{pdfId}}
+Authorization: Bearer {{ownerToken}}
 
 ### 66. Range request on the MP4 (206, Content-Range: bytes 0-99/<size>, Content-Length: 100, Content-Type video/mp4, nosniff)
 GET {{host}}/api/courses/{{postCourseId}}/posts/{{postFilesId}}/files/{{mp4Id}}
+Authorization: Bearer {{ownerToken}}
 Range: bytes=0-99
 
 ### ---------- Delete ----------
 
 ### 67. DELETE the MP4 from the "Lecture one" post (204). uploads/posts now holds 5 files.
 DELETE {{host}}/api/courses/{{postCourseId}}/posts/{{postFilesId}}/files/{{mp4Id}}
+Authorization: Bearer {{ownerToken}}
 
 ### 68. DELETE the "Other file types" post (204). Its 4 files are gone: uploads/posts now holds 1 file (the PDF).
 DELETE {{host}}/api/courses/{{postCourseId}}/posts/{{postOtherId}}
+Authorization: Bearer {{ownerToken}}
 
 ### 69. DELETE the course (204). Its topics, posts, links and the last file are gone: uploads/posts holds 0 files.
 DELETE {{host}}/api/courses/{{postCourseId}}
-
-
-### ---------- Stage 2: Signed post file links ----------
-
-### 70. Mint a 5-minute signed link for a PDF (200, returns { url } with ?t=<token>). Requires owner bearer token.
-POST {{host}}/api/courses/{{postCourseId}}/posts/{{postFilesId}}/files/{{pdfId}}/link
 Authorization: Bearer {{ownerToken}}
 
-### 71. Download PDF using the signed link (no Authorization header; 200, application/pdf, nosniff, inline)
+
+### =====================================================================
+### Stage 2 (requests 70 to 95): signed file links, ownership, auth
+### Run these top to bottom, in one go. Needs Setup 0a to 0d at the top of this file (both users logged in).
+### Stage 2 makes its own course and post, so it does not depend on Stage 1 requests (request 69 deletes
+### the Stage 1 post course). Request 95 cleans up what Stage 2 created.
+###
+### Two things only you can do (a .http file cannot cut a string):
+###   * Request 78: paste the token (the text after ?t=) from request 72's response into @pdfToken.
+###   * Request 94: run it at least 5 minutes after request 72 (the token has to expire).
+### Tokens live in memory (Data Protection keys): restarting the API does not break fresh links, but
+### re-running request 72 replaces the link that request 94 expires.
+### =====================================================================
+
+### ---------- Part A: Stage 2 fixtures (User A) ----------
+
+### 70. Test 2a: User A creates a course (201; "ownerId" in the body is ignored). This is the course every later Stage 2 request uses.
+# @name courseA
+POST {{host}}/api/courses
+Authorization: Bearer {{userAToken}}
+Content-Type: application/json
+
+{
+  "title": "User A Private Course",
+  "description": "Owned by A",
+  "bannerColor": "sage",
+  "ownerId": "spoofed-user-b-id"
+}
+
+###
+@courseAId = {{courseA.response.body.$.id}}
+
+### 71. Fixture: User A adds a post with an MP4 and a PDF to that course (201, two files: lecture.mp4 then notes.pdf)
+# @name postA
+POST {{host}}/api/courses/{{courseAId}}/posts
+Authorization: Bearer {{userAToken}}
+Content-Type: multipart/form-data; boundary=PostBoundary
+
+--PostBoundary
+Content-Disposition: form-data; name="title"
+
+Signed link post
+--PostBoundary
+Content-Disposition: form-data; name="files"; filename="lecture.mp4"
+Content-Type: video/mp4
+
+< ./test-files/sample.mp4
+--PostBoundary
+Content-Disposition: form-data; name="files"; filename="notes.pdf"
+Content-Type: application/pdf
+
+< ./test-files/sample.pdf
+--PostBoundary--
+
+###
+@postAId = {{postA.response.body.$.id}}
+@mp4AId = {{postA.response.body.$.files[0].id}}
+@pdfAId = {{postA.response.body.$.files[1].id}}
+
+### ---------- Part B: signed file links (5 minutes, one file) ----------
+
+### 72. Mint a signed link for the PDF (200, { url } ends with ?t=<token>). Owner token required.
+# @name mintPdf
+POST {{host}}/api/courses/{{courseAId}}/posts/{{postAId}}/files/{{pdfAId}}/link
+Authorization: Bearer {{userAToken}}
+
+###
+@signedPdfUrl = {{mintPdf.response.body.$.url}}
+
+### 73. Mint a signed link for the MP4 (200, { url } ends with ?t=<token>)
+# @name mintMp4
+POST {{host}}/api/courses/{{courseAId}}/posts/{{postAId}}/files/{{mp4AId}}/link
+Authorization: Bearer {{userAToken}}
+
+###
+@signedMp4Url = {{mintMp4.response.body.$.url}}
+
+### 74. Download the PDF with the signed link, NO Authorization header (200, application/pdf, nosniff, inline)
 GET {{host}}{{signedPdfUrl}}
 
-### 72. Range request on MP4 using a signed link (no Authorization header; 206, video/mp4, nosniff)
+### 75. Range request on the MP4 with the signed link, NO Authorization header (206, Content-Range bytes 0-99/<size>, video/mp4, nosniff)
 GET {{host}}{{signedMp4Url}}
 Range: bytes=0-99
 
-### 73. Download PDF with ?download=true and signed link (200, Content-Disposition: attachment)
+### 76. Same PDF link with &download=true (200, Content-Disposition: attachment)
 GET {{host}}{{signedPdfUrl}}&download=true
 
-### 74. Tampered token (404, title "File not found")
-GET {{host}}/api/courses/{{postCourseId}}/posts/{{postFilesId}}/files/{{pdfId}}?t=tampered-token
+### 77. Tampered token (404, title "File not found")
+GET {{host}}/api/courses/{{courseAId}}/posts/{{postAId}}/files/{{pdfAId}}?t=tampered-token
 
-### 75. Missing token and no Authorization header (404, title "File not found")
-GET {{host}}/api/courses/{{postCourseId}}/posts/{{postFilesId}}/files/{{pdfId}}
+### 78 setup: paste the text after ?t= from request 72's response here (no quotes, no spaces), then send request 78
+@pdfToken = CfDJ8NS3BzACPV1OiMSSo7IlDU_fpA8S-b8lkPtV8auyGcl34tFw2sRv6yaDwSVoKJHIZ16ovnJU4XPNHIkk93LDHXFcqB1C-PQRiPPJBGQ2TVbppF-hcsB3kGR4f9k6zD5oCrEaPorl1voNGH2Ub3q2wHacUQed383C24zI_tIDcEIy1r_e5kz-qfe1s_vqGAkVNA
 
-### 76. Wrong-file token (token minted for PDF used on MP4 -> 404, title "File not found")
-GET {{host}}/api/courses/{{postCourseId}}/posts/{{postFilesId}}/files/{{mp4Id}}?t={{pdfToken}}
+### 78. Wrong-file token: the PDF's token used on the MP4 (404, title "File not found")
+GET {{host}}/api/courses/{{courseAId}}/posts/{{postAId}}/files/{{mp4AId}}?t={{pdfToken}}
 
-### 77. Expired token (wait > 5 minutes after request 70 -> 404, title "File not found")
+### 79. Missing token and NO Authorization header (404, title "File not found")
+GET {{host}}/api/courses/{{courseAId}}/posts/{{postAId}}/files/{{pdfAId}}
+
+### ---------- Part C: wrong-user tests (the five tests) ----------
+
+### 80. Test 1: No token on GET /api/courses (401)
+GET {{host}}/api/courses
+Accept: application/json
+
+### 81. Test 2b: User B lists courses (200; "User A Private Course" is absent)
+GET {{host}}/api/courses
+Authorization: Bearer {{userBToken}}
+Accept: application/json
+
+### 82. Test 2c: User B GETs User A's course (404)
+GET {{host}}/api/courses/{{courseAId}}
+Authorization: Bearer {{userBToken}}
+Accept: application/json
+
+### 83. Test 2d: User B PUTs User A's course (404)
+PUT {{host}}/api/courses/{{courseAId}}
+Authorization: Bearer {{userBToken}}
+Content-Type: application/json
+
+{
+  "title": "Hijacked Title",
+  "description": "Hijacked",
+  "bannerColor": "blush"
+}
+
+### 84. Test 2e: User B DELETEs User A's course (404)
+DELETE {{host}}/api/courses/{{courseAId}}
+Authorization: Bearer {{userBToken}}
+
+### 85. Test 2f: User A GETs the course again (200; title "User A Private Course", description "Owned by A", bannerColor "sage": unchanged)
+GET {{host}}/api/courses/{{courseAId}}
+Authorization: Bearer {{userAToken}}
+Accept: application/json
+
+### 86. Test 3a: User B asks for User A's topics (404, title "Course not found")
+GET {{host}}/api/courses/{{courseAId}}/topics
+Authorization: Bearer {{userBToken}}
+Accept: application/json
+
+### 87. Test 3b: User B asks for User A's posts (404, title "Course not found")
+GET {{host}}/api/courses/{{courseAId}}/posts
+Authorization: Bearer {{userBToken}}
+Accept: application/json
+
+### 88. Test 3c: User B asks for a signed link to User A's file (404, title "Course not found")
+POST {{host}}/api/courses/{{courseAId}}/posts/{{postAId}}/files/{{pdfAId}}/link
+Authorization: Bearer {{userBToken}}
+
+### 89. Test 3d: User B uploads a banner to User A's course (404, title "Course not found")
+PUT {{host}}/api/courses/{{courseAId}}/banner
+Authorization: Bearer {{userBToken}}
+Content-Type: multipart/form-data; boundary=BannerBoundary
+
+--BannerBoundary
+Content-Disposition: form-data; name="file"; filename="banner-a.png"
+Content-Type: image/png
+
+< ./test-files/banner-a.png
+--BannerBoundary--
+
+### 90. Test 4a: User A mints a signed link for the MP4 (200)
+# @name mintA
+POST {{host}}/api/courses/{{courseAId}}/posts/{{postAId}}/files/{{mp4AId}}/link
+Authorization: Bearer {{userAToken}}
+
+###
+@signedFileUrlA = {{mintA.response.body.$.url}}
+
+### 91. Test 4b: Range request on that link, no Authorization header (206, Content-Range bytes 0-99/<size>)
+GET {{host}}{{signedFileUrlA}}
+Range: bytes=0-99
+
+### 92. Test 4c: the same link with one character added at the end of the token (404, title "File not found")
+GET {{host}}{{signedFileUrlA}}x
+Range: bytes=0-99
+
+### 93. Test 5: Wrong password on login (401)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "user-a@example.com",
+  "password": "WrongPassword999!"
+}
+
+### ---------- Part D: expiry and cleanup ----------
+
+### 94. Expired token: send this at least 5 minutes after request 72 (404, title "File not found"). Before that it returns 200.
 GET {{host}}{{signedPdfUrl}}
 
-### 78. Mint a signed link for another user's course/file (404, title "Course not found")
-POST {{host}}/api/courses/{{postCourseId}}/posts/{{postFilesId}}/files/{{pdfId}}/link
-Authorization: Bearer {{otherUserToken}}
+### 95. Cleanup: User A deletes the Stage 2 course (204). Its post and both files go with it.
+DELETE {{host}}/api/courses/{{courseAId}}
+Authorization: Bearer {{userAToken}}

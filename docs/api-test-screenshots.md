@@ -1,5 +1,12 @@
 # API Test Screenshots
 
+> **Run Order**: in `docs/api-tests.http`, send **Setup 0a to 0d** first (logs in User A as `loginA` and User B as `loginB`), then go top to bottom. Stage 2 (requests 70 to 95) builds its own course and post, so it does not depend on Stage 1 data.| Token needed          | Requests                                                                      |
+> | :-------------------- | :---------------------------------------------------------------------------- |
+> | **User A** (`loginA`) | `1–69`, `70–73`, `85`, `90`, `95`                                             |
+> | **User B** (`loginB`) | `81–84`, `86–89`                                                              |
+> | **None**              | `Setup 0a–0d`, static banner GETs, `74–80`, `91–94`                           |
+> | **Needs you**         | `78` (paste the PDF token into `@pdfToken`), `94` (send 5 minutes after `72`) |
+
 Manual tests of the Courses API at `https://localhost:7100`. The requests are in [`api-tests.http`](api-tests.http). Each screenshot below shows the request, the status code and the response.
 
 ## Success cases
@@ -178,7 +185,9 @@ Expected: 204.
 
 Output of Part B of `docs/sql/step15-topic-delete-check.sql`. Expected: both seeded posts still exist with `TopicId` NULL, and the lines PASS B1, B2 and B3.
 
-![The posts survive in SSMS](screenshots/27-topic-ssms-posts-no-topic.png)![The posts survive in SSMS](screenshots/27-topic-ssms-posts-no-topic.png)
+![The posts survive in SSMS](screenshots/27-topic-ssms-posts-no-topic.png)
+
+![The posts survive in SSMS, continued](screenshots/27.5-topic-ssms-posts-no-topic.png)
 
 ### 28. Unknown course (request 43)
 
@@ -194,7 +203,7 @@ Output of Part B of `docs/sql/step15-topic-delete-check.sql`. Expected: both see
 
 ## Posts, files and links (stage 1c, step 16)
 
-The post rules are covered by requests 46 to 69 in [`api-tests.http`](api-tests.http). Eight screenshots are enough to show them.&#x20;
+The post rules are covered by requests 46 to 69 in [`api-tests.http`](api-tests.http). Eight screenshots are enough to show them.
 
 ### 30. A post with a link and no files (request 49)
 
@@ -236,7 +245,9 @@ Expected: 200, `Content-Type: application/pdf`, `X-Content-Type-Options: nosniff
 
 After the `PUT`, the list shows the edited post under Week 2 with exactly the two new links (the `example.com` link is gone), newest post first.
 
-![Post list after update](screenshots/36-post-update-list-200.png)![Post list after update](media/36.5-post-update-list-200.png)
+![Post list after update](screenshots/36-post-update-list-200.png)
+
+![Post list after update, continued](screenshots/36.5-post-update-list-200.png)
 
 ### 37. Deleting a post removes its files (request 68)
 
@@ -250,8 +261,7 @@ Captured manually in the browser against the running API (`https://localhost:710
 
 ![Workspace with topic chip and post file](screenshots/38-workspace.png)
 
-
-## Summary
+## Summary (Stage 1)
 
 | #  | Test                       | Expected       | Result |
 | -- | -------------------------- | -------------- | ------ |
@@ -290,3 +300,83 @@ Captured manually in the browser against the running API (`https://localhost:710
 | 35 | Range request              | 206            | Pass   |
 | 36 | Move post, replace links   | 204, then 200  | Pass   |
 | 37 | Delete post, files gone    | 204            | Pass   |
+
+## Signed post file links (stage 2)
+
+Requests `70–79` cover the course and post that Stage 2 builds for itself, minting 5-minute signed URLs, streaming and downloads, and token rejections. Each numbered entry below uses one screenshot; the remaining checks are rolled into the summary and linked tests.
+
+### 39. Mint signed link (`POST .../link`, request 72)
+
+Expected: 200 with `{ url }` containing `?t=<token>` (requires User A's token). Feeds `74` (PDF), `75` (MP4 range), `76` (`&download=true`) and `94` (expired token). Request 73 mints the MP4 link the same way.
+
+![Mint signed link](screenshots/39-signed-link-mint-200.png)
+
+### 40. Range request on MP4 via signed link (`GET ...?t=<token>`, request 75)
+
+Expected: 206 (`Range: bytes=0-99`, `video/mp4`, `nosniff`) with no `Authorization` header. Pairs with `74` (PDF) and `76` (`&download=true`), and mirrors `Test 4b` (request 91).
+
+![Range request on MP4 via signed link](screenshots/40-signed-link-range-206.png)
+
+### 41. Tampered token rejected (`GET .../files/{id}?t=tampered-token`, request 77)
+
+Expected: 404 (`File not found`). Connects to `78` (wrong-file token), `79` (no token, no `Authorization` header), `94` (expired token) and `Test 4c` (request 92, one character added to a real token).
+
+![Tampered token 404](screenshots/41-signed-link-bad-token-404.png)
+
+## Hostile-UI & Ownership (stage 2)
+
+Auth setup is **Setup 0a–0d** at the top of `docs/api-tests.http`. Request `70` (Test 2a) then creates User A's course, and `71` adds a post with an MP4 and a PDF to it. Every check below uses those ids, so nothing is hard-coded.
+
+### 42. Login User A (`POST /api/auth/login`, Setup 0b / `loginA`)
+
+Expected: 200 with `accessToken`. Setup 0a–0d are required before everything in Stage 2.
+
+![Login User A](screenshots/42-login-user-a-200.png)
+
+### 43. No token on GET /api/courses (`GET /api/courses`, Test 1 / request 80)
+
+Expected: 401 Unauthorized. Sets the auth boundary before `Tests 2b–2f` (owner isolation).
+
+![No token on GET /api/courses](screenshots/43-no-token-401.png)
+
+### 44. Cross-user PUT on User A's course (`PUT /api/courses/{courseAId}`, Test 2d / request 83)
+
+Expected: 404 Not Found. Part of the course-ownership chain with `Test 2a` (request 70: create, spoofed `ownerId` ignored), `Tests 2b–2c` (requests 81–82: list, GET) and `Tests 2e–2f` (requests 84–85: DELETE, then User A's course is unchanged).
+
+![Cross-user PUT on User A's course](screenshots/44-cross-user-put-404.png)
+
+### 45. Cross-user banner upload on User A's course (`PUT /api/courses/{courseAId}/banner`, Test 3d / request 89)
+
+Expected: 404 Not Found. Pairs with the sub-resource isolation checks in `Tests 3a–3c` (requests 86–88: topics, posts, file link).
+
+![Cross-user banner upload on User A's course](screenshots/45-cross-user-banner-404.png)
+
+### 46. Signed file link with one character added (`GET .../files/{id}?t=<token>x`, Test 4c / request 92)
+
+Expected: 404 Not Found. Follows `Test 4a` (request 90, mint link) and `Test 4b` (request 91, `Range` 206), and reinforces the signed-link rejection checks in `77–79` and `94`.
+
+![Signed file link with one character added](screenshots/46-signed-link-mutated-404.png)
+
+### 47. Wrong password on login (`POST /api/auth/login`, Test 5 / request 93)
+
+Expected: 401 Unauthorized. Negative auth check after the setup logins.
+
+![Wrong password on login](screenshots/47-wrong-password.png)
+
+Request `95` deletes the Stage 2 course when you are done (204), which also removes its two uploaded files.
+
+## Summary (Stage 2)
+
+| #  | Test & Request                               | Expected               | Result |
+| -- | -------------------------------------------- | ---------------------- | ------ |
+| 39 | Mint signed link (req 72)                    | 200 (`?t=<token>`)     | Pass   |
+| 40 | MP4 Range via signed link (req 75)           | 206 (`bytes=0-99`)     | Pass   |
+| 41 | Tampered token rejected (req 77)             | 404 (`File not found`) | Pass   |
+| 42 | Login User A (Setup 0b)                      | 200 (`accessToken`)    | Pass   |
+| 43 | No token GET /api/courses (Test 1 / req 80)  | 401                    | Pass   |
+| 44 | Cross-user PUT course A (Test 2d / req 83)   | 404                    | Pass   |
+| 45 | Cross-user banner A (Test 3d / req 89)       | 404                    | Pass   |
+| 46 | Signed link, 1 char added (Test 4c / req 92) | 404                    | Pass   |
+| 47 | Wrong password login (Test 5 / req 93)       | 401                    | Pass   |
+
+Requests `73`, `76`, `78`, `79`, `81` to `88`, `90`, `91` and `94` are run and checked but have no screenshot. Their expected status codes are written next to each request in `api-tests.http`.
