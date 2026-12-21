@@ -28,7 +28,9 @@ builder.Services.AddAuthorization();
 builder.Services.AddIdentityApiEndpoints<IdentityUser>()
     .AddEntityFrameworkStores<AppDbContext>();
 
+builder.Services.AddDataProtection();
 builder.Services.AddSingleton<UploadService>();
+builder.Services.AddSingleton<PostFileLinkService>();
 builder.Services.AddScoped<CourseAccessService>();
 builder.Services.AddScoped<CourseDeletionService>();
 

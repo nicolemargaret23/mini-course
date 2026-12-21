@@ -22,6 +22,7 @@ public class PostsController(
     AppDbContext db,
     UploadService uploads,
     CourseAccessService access,
+    PostFileLinkService fileLinks,
     ILogger<PostsController> logger) : ControllerBase
 {
     // 100 MB of files plus room for the form boundaries and text fields. Above this Kestrel answers 413.
@@ -218,21 +219,62 @@ public class PostsController(
     }
 
     /// <summary>
-    /// Streams one file with Range support (206). Our own content type, nosniff, and an attachment disposition
-    /// for everything except PDF, video and images. Requires the owner's bearer token until signed links arrive in step 24.
+    /// Mints a short-lived (5 minute) signed download link tied to this course, post and file.
+    /// Owner-checked like every workspace endpoint.
     /// </summary>
+    [HttpPost("{postId:int}/files/{fileId:guid}/link")]
+    [ProducesResponseType<PostFileLinkDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<PostFileLinkDto>> CreateFileLink(
+        int courseId, int postId, Guid fileId, CancellationToken ct)
+    {
+        var ownerId = CourseAccessService.GetUserId(User);
+        if (ownerId is null) return Unauthorized();
+
+        if (!await access.ExistsOwnedActiveAsync(courseId, ownerId, ct)) return CourseNotFound(courseId);
+        if (!await PostExistsAsync(courseId, postId, ct)) return PostNotFound(courseId, postId);
+
+        var exists = await db.PostFiles
+            .AsNoTracking()
+            .AnyAsync(f => f.Id == fileId && f.PostId == postId, ct);
+        if (!exists) return FileNotFound(postId, fileId);
+
+        var token = fileLinks.CreateToken(courseId, postId, fileId);
+        var url = $"/api/courses/{courseId}/posts/{postId}/files/{fileId}?t={Uri.EscapeDataString(token)}";
+        return Ok(new PostFileLinkDto(url));
+    }
+
+    /// <summary>
+    /// Streams one file with Range support (206). Our own content type, nosniff, and an attachment disposition
+    /// for everything except PDF, video and images. Accepts either the owner's bearer token or a valid 5-minute
+    /// signed token (?t=) for this exact file. Missing, expired, tampered or wrong-file tokens return 404.
+    /// </summary>
+    [AllowAnonymous]
     [HttpGet("{postId:int}/files/{fileId:guid}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status206PartialContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> Download(
-        int courseId, int postId, Guid fileId, CancellationToken ct, [FromQuery] bool download = false)
+        int courseId,
+        int postId,
+        Guid fileId,
+        CancellationToken ct,
+        [FromQuery(Name = "t")] string? t = null,
+        [FromQuery] bool download = false)
     {
-        var ownerId = CourseAccessService.GetUserId(User);
-        if (ownerId is null) return Unauthorized();
+        var hasValidSignedToken = fileLinks.ValidateToken(t, courseId, postId, fileId);
+        if (!hasValidSignedToken)
+        {
+            var ownerId = CourseAccessService.GetUserId(User);
+            if (ownerId is null) return FileNotFound(postId, fileId);
+            if (!await access.ExistsOwnedActiveAsync(courseId, ownerId, ct)) return CourseNotFound(courseId);
+        }
+        else if (!await db.Courses.AnyAsync(c => c.Id == courseId && c.DeletedAt == null, ct))
+        {
+            return CourseNotFound(courseId);
+        }
 
-        if (!await access.ExistsOwnedActiveAsync(courseId, ownerId, ct)) return CourseNotFound(courseId);
         if (!await PostExistsAsync(courseId, postId, ct)) return PostNotFound(courseId, postId);
 
         var file = await db.PostFiles

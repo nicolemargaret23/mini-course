@@ -15,3 +15,6 @@ public sealed record PostDto(
     DateTime CreatedAt,
     List<PostFileDto> Files,
     List<PostLinkDto> Links);
+
+/// <summary>Short-lived signed download link for one post file.</summary>
+public sealed record PostFileLinkDto(string Url);

@@ -759,3 +759,36 @@ DELETE {{host}}/api/courses/{{postCourseId}}/posts/{{postOtherId}}
 
 ### 69. DELETE the course (204). Its topics, posts, links and the last file are gone: uploads/posts holds 0 files.
 DELETE {{host}}/api/courses/{{postCourseId}}
+
+
+### ---------- Stage 2: Signed post file links ----------
+
+### 70. Mint a 5-minute signed link for a PDF (200, returns { url } with ?t=<token>). Requires owner bearer token.
+POST {{host}}/api/courses/{{postCourseId}}/posts/{{postFilesId}}/files/{{pdfId}}/link
+Authorization: Bearer {{ownerToken}}
+
+### 71. Download PDF using the signed link (no Authorization header; 200, application/pdf, nosniff, inline)
+GET {{host}}{{signedPdfUrl}}
+
+### 72. Range request on MP4 using a signed link (no Authorization header; 206, video/mp4, nosniff)
+GET {{host}}{{signedMp4Url}}
+Range: bytes=0-99
+
+### 73. Download PDF with ?download=true and signed link (200, Content-Disposition: attachment)
+GET {{host}}{{signedPdfUrl}}&download=true
+
+### 74. Tampered token (404, title "File not found")
+GET {{host}}/api/courses/{{postCourseId}}/posts/{{postFilesId}}/files/{{pdfId}}?t=tampered-token
+
+### 75. Missing token and no Authorization header (404, title "File not found")
+GET {{host}}/api/courses/{{postCourseId}}/posts/{{postFilesId}}/files/{{pdfId}}
+
+### 76. Wrong-file token (token minted for PDF used on MP4 -> 404, title "File not found")
+GET {{host}}/api/courses/{{postCourseId}}/posts/{{postFilesId}}/files/{{mp4Id}}?t={{pdfToken}}
+
+### 77. Expired token (wait > 5 minutes after request 70 -> 404, title "File not found")
+GET {{host}}{{signedPdfUrl}}
+
+### 78. Mint a signed link for another user's course/file (404, title "Course not found")
+POST {{host}}/api/courses/{{postCourseId}}/posts/{{postFilesId}}/files/{{pdfId}}/link
+Authorization: Bearer {{otherUserToken}}
