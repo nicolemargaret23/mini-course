@@ -208,7 +208,8 @@ public class PostsController(AppDbContext db, UploadService uploads, ILogger<Pos
     [ProducesResponseType(StatusCodes.Status206PartialContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Download(int courseId, int postId, Guid fileId, CancellationToken ct)
+    public async Task<IActionResult> Download(
+        int courseId, int postId, Guid fileId, CancellationToken ct, [FromQuery] bool download = false)
     {
         if (!await CourseExistsAsync(courseId, ct)) return CourseNotFound(courseId);
         if (!await PostExistsAsync(courseId, postId, ct)) return PostNotFound(courseId, postId);
@@ -247,7 +248,7 @@ public class PostsController(AppDbContext db, UploadService uploads, ILogger<Pos
         Response.Headers.XContentTypeOptions = "nosniff";
 
         var kind = UploadRules.KindOf(file.ContentType);
-        if (kind is "pdf" or "video" or "image")
+        if (!download && kind is "pdf" or "video" or "image")
         {
             // Shown in the browser. SetHttpFileName encodes the name safely (quotes, non-ASCII).
             var disposition = new ContentDispositionHeaderValue("inline");
@@ -256,7 +257,7 @@ public class PostsController(AppDbContext db, UploadService uploads, ILogger<Pos
             return File(stream, file.ContentType, enableRangeProcessing: true);
         }
 
-        // Everything else is downloaded (Content-Disposition: attachment, name encoded by ASP.NET Core).
+        // Everything else, or ?download=true, is downloaded (Content-Disposition: attachment, name encoded by ASP.NET Core).
         return File(stream, file.ContentType, file.OriginalName, enableRangeProcessing: true);
     }
 
@@ -293,7 +294,8 @@ public class PostsController(AppDbContext db, UploadService uploads, ILogger<Pos
         else if (title.Length > 100) ModelState.AddModelError("title", "Title must be 100 characters or fewer.");
 
         // Text is kept as typed; only a blank text becomes null.
-        var body = string.IsNullOrWhiteSpace(rawBody) ? null : rawBody;
+        // A browser sends each new line of a form field as CR LF; count and store it as one character.
+        var body = string.IsNullOrWhiteSpace(rawBody) ? null : rawBody.ReplaceLineEndings("\n");
         if (body is not null && body.Length > MaxBodyLength)
         {
             ModelState.AddModelError("body", $"Body must be {MaxBodyLength} characters or fewer.");

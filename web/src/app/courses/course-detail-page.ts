@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, ElementRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -13,6 +13,7 @@ import { toApiError } from './api-error';
 import { bannerImageSrc } from './banner.utils';
 import { Course } from './course.model';
 import { CourseService } from './course.service';
+import { Workspace } from './workspace/workspace';
 
 /** Ids are SQL Server int, so anything bigger can never exist. */
 const MAX_ID = 2_147_483_647;
@@ -20,9 +21,10 @@ const MAX_ID = 2_147_483_647;
 /** One course in full, at /courses/:id. */
 @Component({
   selector: 'app-course-detail-page',
-  imports: [Button, CourseBanner, Dialog, ErrorBanner, LoadingState, RouterLink],
+  imports: [Button, CourseBanner, Dialog, ErrorBanner, LoadingState, RouterLink, Workspace],
   templateUrl: './course-detail-page.html',
   styleUrl: './course-detail-page.scss',
+  host: { '(document:click)': 'onDocumentClick($event)' },
 })
 export class CourseDetailPage {
   private readonly service = inject(CourseService);
@@ -37,6 +39,8 @@ export class CourseDetailPage {
   protected readonly loading = signal(true);
   protected readonly problem = signal<{ message: string; retryable: boolean } | null>(null);
 
+  protected readonly menuOpen = signal(false);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly confirmOpen = signal(false);
   protected readonly deleting = signal(false);
 
@@ -77,6 +81,17 @@ export class CourseDetailPage {
           this.problem.set({ message, retryable: err.status !== 404 });
         },
       });
+  }
+
+  protected onDocumentClick(event: Event): void {
+    const menu = this.host.nativeElement.querySelector('.menu');
+    if (!menu?.contains(event.target as Node)) this.menuOpen.set(false);
+  }
+
+  /** Tabbing out of the menu closes it. */
+  protected onMenuFocusOut(event: FocusEvent, menu: HTMLElement): void {
+    const next = event.relatedTarget as Node | null;
+    if (next && !menu.contains(next)) this.menuOpen.set(false);
   }
 
   protected cancelDelete(): void {

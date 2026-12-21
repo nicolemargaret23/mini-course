@@ -1,0 +1,31 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.list-heading {
+  font-size: var(--text-xl);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A margin, not a grid or flex gap, so the hidden attribute keeps working. */
+.list li {
+  margin-bottom: var(--space-4);
+}
+
+.list:empty {
+  display: none;
+}
+
+.none {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  text-align: center;
+}

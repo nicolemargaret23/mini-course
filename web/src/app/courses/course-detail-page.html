@@ -10,6 +10,36 @@
     <a class="back" routerLink="/"><span aria-hidden="true">←</span> Back to courses</a>
 
     <article class="detail">
+      <div
+        #menu
+        class="menu"
+        (keydown.escape)="menuOpen.set(false); menuButton.focus()"
+        (focusout)="onMenuFocusOut($event, menu)"
+      >
+        <button
+          #menuButton
+          type="button"
+          class="menu-toggle"
+          aria-controls="course-actions"
+          [attr.aria-expanded]="menuOpen()"
+          (click)="menuOpen.set(!menuOpen())"
+        >
+          <span aria-hidden="true">⋮</span>
+          <span class="visually-hidden">Course options</span>
+        </button>
+        <div class="actions" id="course-actions" [hidden]="!menuOpen()">
+          <a appButton variant="secondary" [routerLink]="['/courses', c.id, 'edit']">Edit</a>
+          <!-- Focus the ⋮ button first, so the dialog gives focus back to something visible. -->
+          <button
+            appButton
+            variant="danger-outline"
+            type="button"
+            (click)="menuButton.focus(); menuOpen.set(false); confirmOpen.set(true)"
+          >
+            Delete
+          </button>
+        </div>
+      </div>
       <app-course-banner class="band" [src]="bannerImage()" [color]="c.bannerColor" [tone]="tone()">
         <span class="badge" aria-hidden="true">{{ initial() }}</span>
       </app-course-banner>
@@ -20,12 +50,6 @@
         } @else {
           <p class="description none">No description</p>
         }
-      </div>
-      <div class="actions">
-        <a appButton variant="secondary" [routerLink]="['/courses', c.id, 'edit']">Edit</a>
-        <button appButton variant="danger-outline" type="button" (click)="confirmOpen.set(true)">
-          Delete
-        </button>
       </div>
     </article>
   </div>
@@ -57,4 +81,6 @@
       {{ deleting() ? 'Deleting…' : 'Delete' }}
     </button>
   </app-dialog>
+
+  <app-workspace [courseId]="c.id" />
 }

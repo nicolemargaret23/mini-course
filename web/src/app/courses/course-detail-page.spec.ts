@@ -90,7 +90,11 @@ describe('CourseDetailPage', () => {
     toasts = TestBed.inject(ToastService);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    // The workspace under the card loads topics and posts; it has its own specs.
+    http.match((req) => /\/\d+\/(topics|posts)$/.test(req.url));
+    http.verify();
+  });
 
   it('shows the loading state while fetching', async () => {
     const opening = harness.navigateByUrl('/courses/7', CourseDetailPage);
@@ -207,6 +211,22 @@ describe('CourseDetailPage', () => {
     await settle();
     expect(el.querySelector('h2')?.textContent).toBe('Networks');
     expect(el.querySelector('app-error-banner')).toBeNull();
+  });
+
+  it('keeps Edit and Delete in a menu that Escape closes', async () => {
+    await show({ id: 7, title: 'Networks', description: null });
+    const toggle = el.querySelector('.menu-toggle') as HTMLButtonElement;
+    const actions = el.querySelector('.actions') as HTMLElement;
+    expect(actions.hidden).toBe(true);
+
+    toggle.click();
+    await settle();
+    expect(actions.hidden).toBe(false);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+
+    toggle.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await settle();
+    expect(actions.hidden).toBe(true);
   });
 
   describe('deleting', () => {
