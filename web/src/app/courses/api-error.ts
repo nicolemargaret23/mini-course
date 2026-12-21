@@ -13,18 +13,40 @@ export function toApiError(err: HttpErrorResponse): ApiError {
     case 0:
       return { message: 'Cannot reach the server. Is the API running?', fieldErrors: {} };
     case 404:
-      return { message: 'That course no longer exists.', fieldErrors: {} };
+      return { message: notFoundMessage(err.error), fieldErrors: {} };
     case 413:
-      return { message: 'The photo is too large.', fieldErrors: {} };
+      // The banner endpoint keeps its own wording (stage 1b); every other upload says "upload".
+      return {
+        message: /\/banner(\?|$)/.test(err.url ?? '')
+          ? 'The photo is too large.'
+          : 'That upload is too large.',
+        fieldErrors: {},
+      };
     case 400: {
-      // Also covers PUT /api/courses/{id}/banner: the API puts its photo message under "file",
-      // e.g. "Photo must be 2 MB or smaller." or "Use a PNG, JPEG or WebP image.", so the first field message is the server's message.
+      // Also covers the banner, topic and post endpoints: the API puts each message under its field, in lower case:
+      // "file" for a photo, "name" for a topic (blank, length, duplicate), "title", "body", "topicId", "links" and "files" for a post.
+      // The first field message is the server's message.
       const fieldErrors = readFieldErrors(err.error);
       const first = Object.values(fieldErrors)[0];
       return { message: first ?? GENERIC, fieldErrors };
     }
     default:
       return { message: GENERIC, fieldErrors: {} };
+  }
+}
+
+// Every 404 means the course is gone, except when the API says which part of the course is missing (ProblemDetails title).
+function notFoundMessage(body: unknown): string {
+  const title = (body as { title?: unknown } | null)?.title;
+  switch (title) {
+    case 'Topic not found':
+      return 'That topic no longer exists.';
+    case 'Post not found':
+      return 'That post no longer exists.';
+    case 'File not found':
+      return 'That file no longer exists.';
+    default:
+      return 'That course no longer exists.';
   }
 }
 

@@ -42,10 +42,90 @@ describe('toApiError', () => {
     });
   });
 
-  it('413 means the photo is too large', () => {
+  it('413 means the upload is too large', () => {
     expect(toApiError(fail(413))).toEqual({
-      message: 'The photo is too large.',
+      message: 'That upload is too large.',
       fieldErrors: {},
+    });
+  });
+
+  it('413 from a post upload says "That upload is too large."', () => {
+    const err = new HttpErrorResponse({
+      status: 413,
+      url: 'https://localhost:7100/api/courses/7/posts',
+    });
+    expect(toApiError(err)).toEqual({ message: 'That upload is too large.', fieldErrors: {} });
+  });
+
+  it('413 from the banner endpoint keeps the stage 1b wording', () => {
+    for (const url of [
+      'https://localhost:7100/api/courses/7/banner',
+      'https://localhost:7100/api/courses/7/banner?x=1',
+    ]) {
+      expect(toApiError(new HttpErrorResponse({ status: 413, url }))).toEqual({
+        message: 'The photo is too large.',
+        fieldErrors: {},
+      });
+    }
+  });
+
+  it('404 names the topic, post or file when the API says which one is missing', () => {
+    const cases: [string, string][] = [
+      ['Topic not found', 'That topic no longer exists.'],
+      ['Post not found', 'That post no longer exists.'],
+      ['File not found', 'That file no longer exists.'],
+      ['Course not found', 'That course no longer exists.'],
+    ];
+    for (const [title, message] of cases) {
+      expect(toApiError(fail(404, { title, status: 404 }))).toEqual({ message, fieldErrors: {} });
+    }
+  });
+
+  it('404 with no recognisable title still means the course is gone', () => {
+    for (const body of [null, undefined, 'Not Found', { title: 'Something else' }, { title: 5 }]) {
+      expect(toApiError(fail(404, body)).message).toBe('That course no longer exists.');
+    }
+  });
+
+  it('a 400 from the topic endpoints shows the server message and keeps the duplicate under "name"', () => {
+    const messages = [
+      'Name is required.',
+      'Name must be 2 to 60 characters.',
+      'A topic with that name already exists.',
+    ];
+    for (const message of messages) {
+      const err = new HttpErrorResponse({
+        status: 400,
+        url: 'https://localhost:7100/api/courses/7/topics',
+        error: { title: 'One or more validation errors occurred.', errors: { name: [message] } },
+      });
+      expect(toApiError(err)).toEqual({ message, fieldErrors: { name: message } });
+    }
+  });
+
+  it('a 400 from the post endpoints shows the server message and keeps every field', () => {
+    const err = new HttpErrorResponse({
+      status: 400,
+      url: 'https://localhost:7100/api/courses/7/posts',
+      error: {
+        errors: {
+          title: ['Title must be at least 3 characters.'],
+          topicId: ['That topic does not belong to this course.'],
+          links: ['Link 1 (https://exa...): Only http and https links are allowed.', 'second'],
+          files: [
+            'lesson.exe: Use a PDF, MP4, WebM, PNG, JPEG, WebP, DOCX, PPTX, XLSX or TXT file.',
+          ],
+        },
+      },
+    });
+    expect(toApiError(err)).toEqual({
+      message: 'Title must be at least 3 characters.',
+      fieldErrors: {
+        title: 'Title must be at least 3 characters.',
+        topicId: 'That topic does not belong to this course.',
+        links: 'Link 1 (https://exa...): Only http and https links are allowed.',
+        files: 'lesson.exe: Use a PDF, MP4, WebM, PNG, JPEG, WebP, DOCX, PPTX, XLSX or TXT file.',
+      },
     });
   });
 
