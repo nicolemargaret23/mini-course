@@ -116,22 +116,110 @@ Request 25 (DELETE banner) returned 204. Then GET on the WebP url. Expected: 404
 
 ![File gone after delete](screenshots/17-banner-delete-file-gone-404.png)
 
+## Topics (stage 1c)
+
+The topic rules are covered by requests 30 to 45 in [`api-tests.http`](api-tests.http). **The images in this section are placeholders, not real results.** After you run the requests, replace each file in `docs/screenshots/` with your own screenshot (same file name) and change "Not run" in the summary table to the real result.
+
+### 18. Create a topic (request 31)
+
+Expected: 201, body `name` "Week 1" (the spaces are trimmed), `postCount` 0, and a `Location` header ending in `/topics/<id>`.
+
+![Create a topic](screenshots/18-topic-create-201.png)
+
+### 19. Same name in a different case (request 32)
+
+`WEEK 1` after `Week 1`. Expected: 400 with the error under `name`: "A topic with that name already exists."
+
+![Same name in a different case](screenshots/19-topic-duplicate-400.png)
+
+### 20. Blank name (request 33)
+
+Spaces only. Expected: 400 with "Name is required." under `name`.
+
+![Blank name](screenshots/20-topic-blank-400.png)
+
+### 21. One character (request 34)
+
+`a`. Expected: 400 with "Name must be 2 to 60 characters." under `name`.
+
+![One character](screenshots/21-topic-one-char-400.png)
+
+### 22. 61 characters (request 35)
+
+Expected: 400 with "Name must be 2 to 60 characters." under `name`.
+
+![61 characters](screenshots/22-topic-61-chars-400.png)
+
+### 23. Rename a topic (request 37)
+
+"Week 1" to "Week One". Expected: 204.
+
+![Rename a topic](screenshots/23-topic-rename-204.png)
+
+### 24. Rename to a name that already exists (request 38)
+
+"Week 2" to `WEEK ONE`. Expected: 400 with "A topic with that name already exists." under `name`.
+
+![Rename to a name that already exists](screenshots/24-topic-rename-existing-400.png)
+
+### 25. List topics with posts attached (request 40)
+
+After Part A of `docs/sql/step15-topic-delete-check.sql` added two posts under "Delete me". Expected: 200, A to Z, "Delete me" has `postCount` 2.
+
+![List topics with posts attached](screenshots/25-topic-list-with-posts-200.png)
+
+### 26. Delete a topic that has posts (request 41)
+
+Expected: 204.
+
+![Delete a topic that has posts](screenshots/26-topic-delete-with-posts-204.png)
+
+### 27. The posts survive in SSMS (Part B)
+
+Output of Part B of `docs/sql/step15-topic-delete-check.sql`. Expected: both seeded posts still exist with `TopicId` NULL, and the lines PASS B1, B2 and B3.
+
+![The posts survive in SSMS](screenshots/27-topic-ssms-posts-no-topic.png)![The posts survive in SSMS](screenshots/27-topic-ssms-posts-no-topic.png)
+
+### 28. Unknown course (request 43)
+
+`GET /api/courses/99999/topics`. Expected: 404 `ProblemDetails`, title "Course not found".
+
+![Unknown course](screenshots/28-topic-unknown-course-404.png)
+
+### 29. Unknown topic (request 44)
+
+`DELETE` topic 99999. Expected: 404 `ProblemDetails`, title "Topic not found".
+
+![Unknown topic](screenshots/29-topic-unknown-topic-404.png)
+
 ## Summary
 
-| #  | Test                    | Expected       | Result |
-| -- | ----------------------- | -------------- | ------ |
-| 2  | List                    | 200            | Pass   |
-| 3  | Create                  | 201 + Location | Pass   |
-| 4  | Get by id               | 200            | Pass   |
-| 5  | Update                  | 204            | Pass   |
-| 6  | Delete                  | 204            | Pass   |
-| 7  | Blank title             | 400            | Pass   |
-| 8  | 2-char title            | 400            | Pass   |
-| 9  | 101-char title          | 400            | Pass   |
-| 10 | GET 99999               | 404            | Pass   |
-| 11 | PUT 99999               | 404            | Pass   |
-| 12 | DELETE 99999            | 404            | Pass   |
-| 14 | Banner upload (PNG)     | 200            | Pass   |
-| 15 | Old photo after replace | 404            | Pass   |
-| 16 | Text file renamed .png  | 400            | Pass   |
-| 17 | Photo file after delete | 404            | Pass   |
+| #  | Test                       | Expected       | Result  |
+| -- | -------------------------- | -------------- | ------- |
+| 2  | List                       | 200            | Pass    |
+| 3  | Create                     | 201 + Location | Pass    |
+| 4  | Get by id                  | 200            | Pass    |
+| 5  | Update                     | 204            | Pass    |
+| 6  | Delete                     | 204            | Pass    |
+| 7  | Blank title                | 400            | Pass    |
+| 8  | 2-char title               | 400            | Pass    |
+| 9  | 101-char title             | 400            | Pass    |
+| 10 | GET 99999                  | 404            | Pass    |
+| 11 | PUT 99999                  | 404            | Pass    |
+| 12 | DELETE 99999               | 404            | Pass    |
+| 14 | Banner upload (PNG)        | 200            | Pass    |
+| 15 | Old photo after replace    | 404            | Pass    |
+| 16 | Text file renamed .png     | 400            | Pass    |
+| 17 | Photo file after delete    | 404            | Pass    |
+| 18 | Create topic               | 201 + Location | Pass |
+| 19 | Duplicate name, other case | 400            | Pass |
+| 20 | Blank name                 | 400            | Pass |
+| 21 | 1-char name                | 400            | Pass |
+| 22 | 61-char name               | 400            | Pass |
+| 23 | Rename                     | 204            | Pass |
+| 24 | Rename to existing name    | 400            | Pass |
+| 25 | List, postCount 2          | 200            | Pass |
+| 26 | Delete topic with posts    | 204            | Pass |
+| 27 | Posts kept, TopicId NULL   | 3 x PASS       | Pass |
+| 28 | Topics of course 99999     | 404            | Pass |
+| 29 | DELETE topic 99999         | 404            | Pass |

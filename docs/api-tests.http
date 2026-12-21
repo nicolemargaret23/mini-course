@@ -260,3 +260,134 @@ DELETE {{host}}/api/courses/{{bannerId}}
 
 ### 29. The photo's file is gone (404)
 GET {{host}}{{urlPng2}}
+
+
+### =====================================================================
+### Stage 1c: topics (requests 30 to 45)
+### Run these top to bottom: later requests use the ids saved by earlier ones.
+### Topic name: trimmed, 2 to 60 characters, unique per course ignoring case. Every 400 has its message under "name":
+###   blank -> "Name is required."   1 or 61 characters -> "Name must be 2 to 60 characters."
+###   duplicate -> "A topic with that name already exists."
+### Requests 40 and 42 need a SQL step in SSMS (docs/sql/step15-topic-delete-check.sql), because posts cannot be
+### created through the API until the posts endpoints exist.
+### =====================================================================
+
+### 30. Create a course for the topic tests (201)
+# @name topicCourse
+POST {{host}}/api/courses
+Content-Type: application/json
+
+{
+  "title": "Topics test course A",
+  "description": "Used by requests 30 to 45."
+}
+
+###
+@topicCourseId = {{topicCourse.response.body.$.id}}
+
+### 31. Create a topic with spaces around the name (201, body name "Week 1", postCount 0, Location ends /topics/<id>)
+# @name weekOne
+POST {{host}}/api/courses/{{topicCourseId}}/topics
+Content-Type: application/json
+
+{
+  "name": "  Week 1  "
+}
+
+###
+@weekOneId = {{weekOne.response.body.$.id}}
+
+### 32. Same name in a different case (400, "A topic with that name already exists." under name)
+POST {{host}}/api/courses/{{topicCourseId}}/topics
+Content-Type: application/json
+
+{
+  "name": "WEEK 1"
+}
+
+### 33. Blank name, spaces only (400, "Name is required." under name)
+POST {{host}}/api/courses/{{topicCourseId}}/topics
+Content-Type: application/json
+
+{
+  "name": "   "
+}
+
+### 34. 1 character (400, "Name must be 2 to 60 characters." under name)
+POST {{host}}/api/courses/{{topicCourseId}}/topics
+Content-Type: application/json
+
+{
+  "name": "a"
+}
+
+### 35. 61 characters (400, "Name must be 2 to 60 characters." under name)
+POST {{host}}/api/courses/{{topicCourseId}}/topics
+Content-Type: application/json
+
+{
+  "name": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+}
+
+### 36. Create a second topic "Week 2" (201). Needed for request 38.
+# @name weekTwo
+POST {{host}}/api/courses/{{topicCourseId}}/topics
+Content-Type: application/json
+
+{
+  "name": "Week 2"
+}
+
+###
+@weekTwoId = {{weekTwo.response.body.$.id}}
+
+### 37. Rename "Week 1" to "Week One" (204)
+PUT {{host}}/api/courses/{{topicCourseId}}/topics/{{weekOneId}}
+Content-Type: application/json
+
+{
+  "name": "Week One"
+}
+
+### 38. Rename "Week 2" to "WEEK ONE", a name another topic already has (400, "A topic with that name already exists." under name)
+PUT {{host}}/api/courses/{{topicCourseId}}/topics/{{weekTwoId}}
+Content-Type: application/json
+
+{
+  "name": "WEEK ONE"
+}
+
+### 39. Create the topic "Delete me" (201)
+# @name deleteMe
+POST {{host}}/api/courses/{{topicCourseId}}/topics
+Content-Type: application/json
+
+{
+  "name": "Delete me"
+}
+
+###
+@deleteMeId = {{deleteMe.response.body.$.id}}
+
+### 40. FIRST run PART A of docs/sql/step15-topic-delete-check.sql in SSMS (it adds 2 posts under "Delete me").
+# Then send this: list topics (200, A to Z: "Delete me" with postCount 2, "Week 2", "Week One")
+GET {{host}}/api/courses/{{topicCourseId}}/topics
+Accept: application/json
+
+### 41. DELETE "Delete me" while it has 2 posts (204)
+DELETE {{host}}/api/courses/{{topicCourseId}}/topics/{{deleteMeId}}
+
+### 42. Now run PART B of docs/sql/step15-topic-delete-check.sql in SSMS (both posts still exist, TopicId is NULL).
+# Then send this: list topics (200, "Delete me" is gone; "Week 2" and "Week One" remain)
+GET {{host}}/api/courses/{{topicCourseId}}/topics
+Accept: application/json
+
+### 43. List topics of course 99999 (404, title "Course not found")
+GET {{host}}/api/courses/99999/topics
+Accept: application/json
+
+### 44. DELETE topic 99999 in the test course (404, title "Topic not found")
+DELETE {{host}}/api/courses/{{topicCourseId}}/topics/99999
+
+### 45. DELETE the test course (204). Its topics and posts go with it.
+DELETE {{host}}/api/courses/{{topicCourseId}}
