@@ -178,4 +178,90 @@ describe('toApiError', () => {
       expect(toApiError(fail(status)).message).toBe('Something went wrong. Please try again.');
     }
   });
+
+  describe('sign in and register (stage 2)', () => {
+    const at = (path: string, status: number, error: unknown = null) =>
+      new HttpErrorResponse({ status, error, url: `https://localhost:7100${path}` });
+
+    it('a 401 from /api/auth/login is a wrong email or password', () => {
+      expect(toApiError(at('/api/auth/login', 401, { title: 'Unauthorized', detail: 'Failed' }))).toEqual({
+        message: 'Wrong email or password.',
+        fieldErrors: {},
+      });
+    });
+
+    it('a 401 from anywhere else is not shown as a wrong password', () => {
+      expect(toApiError(at('/api/courses', 401)).message).toBe('Something went wrong. Please try again.');
+    });
+
+    it('register 400: an email that is taken goes under "email"', () => {
+      const result = toApiError(
+        at('/api/auth/register', 400, {
+          errors: { DuplicateUserName: ["Username 'a@b.co' is already taken."] },
+        }),
+      );
+      expect(result.fieldErrors).toEqual({ email: 'That email is already registered.' });
+      expect(result.message).toBe('That email is already registered.');
+    });
+
+    it('register 400: DuplicateEmail reads the same way', () => {
+      const result = toApiError(
+        at('/api/auth/register', 400, { errors: { DuplicateEmail: ["Email 'a@b.co' is already taken."] } }),
+      );
+      expect(result.fieldErrors['email']).toBe('That email is already registered.');
+    });
+
+    it('register 400: an invalid email goes under "email"', () => {
+      const result = toApiError(
+        at('/api/auth/register', 400, { errors: { InvalidEmail: ["Email 'x' is invalid."] } }),
+      );
+      expect(result.fieldErrors).toEqual({ email: 'Enter a valid email address.' });
+    });
+
+    it('register 400: every broken password rule goes under "password", in one message', () => {
+      const result = toApiError(
+        at('/api/auth/register', 400, {
+          errors: {
+            PasswordTooShort: ['Passwords must be at least 6 characters.'],
+            PasswordRequiresDigit: ["Passwords must have at least one digit ('0'-'9')."],
+          },
+        }),
+      );
+      expect(result.fieldErrors).toEqual({
+        password:
+          "Passwords must be at least 6 characters. Passwords must have at least one digit ('0'-'9').",
+      });
+      expect(result.message).toBe(result.fieldErrors['password']);
+    });
+
+    it('register 400: an email problem and a password problem together keep both fields', () => {
+      const result = toApiError(
+        at('/api/auth/register', 400, {
+          errors: {
+            DuplicateUserName: ['taken'],
+            PasswordRequiresUpper: ["Passwords must have at least one uppercase ('A'-'Z')."],
+          },
+        }),
+      );
+      expect(Object.keys(result.fieldErrors).sort()).toEqual(['email', 'password']);
+      expect(result.message).toBe('That email is already registered.');
+    });
+
+    it('register 400: an unknown code keeps its own message under a lower-cased key', () => {
+      const result = toApiError(at('/api/auth/register', 400, { errors: { Surprise: ['Something new.'] } }));
+      expect(result).toEqual({ message: 'Something new.', fieldErrors: { surprise: 'Something new.' } });
+    });
+
+    it('register 400 with no errors object falls back to the generic message', () => {
+      expect(toApiError(at('/api/auth/register', 400, null))).toEqual({
+        message: 'Something went wrong. Please try again.',
+        fieldErrors: {},
+      });
+    });
+
+    it('a 400 from another endpoint is still read the old way', () => {
+      const result = toApiError(at('/api/courses', 400, { errors: { Title: ['Title is required.'] } }));
+      expect(result.fieldErrors).toEqual({ title: 'Title is required.' });
+    });
+  });
 });

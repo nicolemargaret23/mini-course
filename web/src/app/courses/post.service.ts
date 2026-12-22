@@ -3,6 +3,7 @@ import { inject, Service } from '@angular/core';
 import { filter, map, Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { Post, PostCreateInput, PostUpdateInput, PostUploadEvent } from './post.model';
+import { fileSrc } from './post.utils';
 
 /** Posts of one course: /api/courses/{courseId}/posts. Errors reach the caller untouched; map them with toApiError(). */
 @Service()
@@ -52,6 +53,16 @@ export class PostService {
 
   deleteFile(courseId: number, postId: number, fileId: string): Observable<void> {
     return this.http.delete<void>(`${this.url(courseId)}/${postId}/files/${fileId}`);
+  }
+
+  /**
+   * Asks the API for a signed link to one file (valid 5 minutes) and returns it as a full URL.
+   * Use it for a video, image or Download link, which cannot send a bearer token. A 404 means the file is gone.
+   */
+  fileLink(courseId: number, postId: number, fileId: string): Observable<string> {
+    return this.http
+      .post<{ url: string }>(`${this.url(courseId)}/${postId}/files/${fileId}/link`, {})
+      .pipe(map((res) => fileSrc(res.url)));
   }
 
   private url(courseId: number): string {

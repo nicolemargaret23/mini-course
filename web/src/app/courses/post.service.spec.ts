@@ -289,4 +289,27 @@ describe('PostService', () => {
     http.expectOne(base).error(new ProgressEvent('error'), { status: 0 });
     expect(status).toBe(0);
   });
+
+  describe('fileLink()', () => {
+    const fileId = '3f2b8c1e-9d4a-4e6b-8a57-0c1d2e3f4a5b';
+    const path = `/api/courses/7/posts/5/files/${fileId}`;
+
+    it('does POST on /{postId}/files/{fileId}/link and returns the signed link as a full URL', () => {
+      let result: string | undefined;
+      service.fileLink(7, 5, fileId).subscribe((url) => (result = url));
+      const req = http.expectOne(`${base}/5/files/${fileId}/link`);
+      expect(req.request.method).toBe('POST');
+      req.flush({ url: `${path}?t=abc%2Bdef` });
+      expect(result).toBe(`${environment.apiOrigin}${path}?t=abc%2Bdef`);
+    });
+
+    it('a 404 for a file that is gone reaches the caller as the file-gone message', () => {
+      let message: string | undefined;
+      service.fileLink(7, 5, fileId).subscribe({ error: (e) => (message = toApiError(e).message) });
+      http
+        .expectOne(`${base}/5/files/${fileId}/link`)
+        .flush({ title: 'File not found', status: 404 }, { status: 404, statusText: 'Not Found' });
+      expect(message).toBe('That file no longer exists.');
+    });
+  });
 });
