@@ -1,28 +1,51 @@
 # Course Catalog
 
-A small full-stack app for keeping a list of courses. You can view, add, edit and delete courses, and everything is saved in a SQL Server database. It's a course exercise that walks through one full slice: database table, migration, REST API, and an Angular client on top.
+A full-stack course management app built with **ASP.NET Core Web API (.NET 10)**, **Entity Framework Core**, **SQL Server**, and **Angular**. Each user registers or signs in, manages their own private courses with color or photo banners, organizes course workspaces with topics, posts, file uploads (PDF, video, images, documents, text), and links, and accesses protected attachments through short-lived 5-minute signed URLs.
 
-## Live link
+## Live links & submission info
 
-https://nm-coursecatalog.doasp.net (frontend and API, same address). Deployed 2026-12-22.
+* **Live deployment:** [https://nm-coursecatalog.doasp.net](https://nm-coursecatalog.doasp.net) (Angular frontend and ASP.NET Core API served from one origin, HTTPS enabled; deployed 2026-12-22)
+* **GitHub repository:** [https://github.com/nicolemargaret23/mini-course](https://github.com/nicolemargaret23/mini-course)
+* **Tags to mark:** `stage-2-complete` (milestone tag) and optionally `submitted` (final hand-in)
+* **Submission docs:** [Engineering Reflection](docs/reflection.md) · [API & App Screenshots (00–47, 27.5, 36.5)](docs/api-test-screenshots.md) · [Submission Checklist](docs/Submission.md) · [Deployment Notes](docs/Deployment.md)
 
-## Tag to mark
+> **Live demo account (redaction reminder):**
+> * **Email:** `nicolemargaretaurel@gmail.com`
+> * **Password:** `d3moUser!`
+>
+> **Important:** Redact this password or move it to private instructor notes before pushing this repository publicly. Register this account once at `/register` on any brand-new local database (accounts are not auto-seeded). Use this password nowhere else.
 
-`stage-2-complete`
+## Submission directory & file overview
+
+| Path | What it holds |
+| ---- | ------------- |
+| `backend/CourseCatalog.Api/` | ASP.NET Core Web API (.NET 10), controllers, services, EF Core `AppDbContext`, migrations, `web.config`, and ignored `uploads/` folders |
+| `backend/deploy/` | Deployment guide (`README.md`) and idempotent SQL migration script (`schema.sql`) |
+| `frontend/` | Angular standalone app (reactive forms, SCSS design tokens, auth guards/interceptor, workspace tabs, unit tests) |
+| `docs/reflection.md` | Engineering reflection essay covering the Course Catalog CRUD build, testing, key fixes, brief deployment note, and lessons learned |
+| `docs/api-test-screenshots.md` | Narrative guide walking through all 50 verification screenshots (`00`–`47`, `27.5`, `36.5`) |
+| `docs/screenshots/` | All 50 PNG screenshots proving UI, CRUD, validation, banners, workspace files, and cross-user security |
+| `docs/submission/` | Editable landscape `CourseCatalog_Aurel_Submission.docx`, exported `CourseCatalog_Aurel_Submission.pdf`, and `backup/` copy of the original PDF |
+| `docs/Submission.md` | Ordered pre-submission checklist |
+| `docs/make-submission.ps1` | PowerShell script that packages committed Git files into `..\CourseCatalog_<Name>_Submission.zip` with secret/leak warnings |
+| `docs/api-tests.http` | Reproducible REST Client test suite (`Setup 0a–0d`, Stage 1 `1–69`, Stage 2 `70–95`) |
+| `docs/deploy-tests.http` | Live smoke-test requests for the deployed site |
 
 ## Run from zero
 
-You need the [prerequisites](#prerequisites). In PowerShell:
+You need the [prerequisites](#prerequisites). Open two PowerShell windows.
+
+**1. Start the API and apply migrations:**
 
 ```powershell
-git clone <repository-url> mini-course
+git clone https://github.com/nicolemargaret23/mini-course.git mini-course
 cd mini-course\backend\CourseCatalog.Api
-# If your SQL Server is not NM\SQLEXPRESS, edit appsettings.json first
+# If your SQL Server instance is not NM\SQLEXPRESS, edit appsettings.json first
 dotnet ef database update
 dotnet run --launch-profile https
 ```
 
-In a second window, from the `mini-course` folder:
+**2. Start the Angular frontend (in a second window, from the repo root):**
 
 ```powershell
 cd frontend
@@ -30,7 +53,35 @@ npm install
 npm start
 ```
 
-Open http://localhost:4200/register and create an account.
+Open `http://localhost:4200/register` and create an account.
+
+## How to link / push to Git (handover)
+
+Use these commands from your local Git repository root when linking, pushing, tagging, and building the clean submission archive:
+
+```powershell
+# Verify or link the remote repository
+git remote -v
+# If origin is not set yet:
+git remote add origin https://github.com/nicolemargaret23/mini-course.git
+
+# Stage, commit, and push documentation/submission updates
+git status
+git add .
+git commit -m "docs(submission): update reflection, screenshots guide, docx/pdf, and checklist"
+git push -u origin main
+
+# Tag the submission milestone and push the tag
+git tag stage-2-complete
+git push origin stage-2-complete
+
+# Optional extra hand-in tag
+# git tag submitted
+# git push origin submitted
+
+# Build the clean submission zip from committed files only
+powershell -ExecutionPolicy Bypass -File docs\make-submission.ps1 -Name Aurel
+```
 
 ## Configuration
 
@@ -49,9 +100,10 @@ Deploy steps: `backend/deploy/README.md`.
 
 ## Known limits
 
-* Free hosting: no backups or guarantees, 256 MB RAM, unknown upload limit.
+* Free hosting (MonsterASP.NET Free): no backups or guarantees, 256 MB RAM, unknown upload limit, and terms exclude production processing of personal data (school demo use only).
 * No email confirmation or password reset.
-* Banners and avatars are readable by anyone with the address.
+* Banners and avatars are readable by anyone with the unguessable image URL.
+* Auth tokens are stored in `localStorage` under `courseCatalog.session` (accepted trade-off for a course exercise); sign-out clears this browser only.
 
 ## What's in it
 
@@ -67,8 +119,8 @@ Stage 1 is CRUD, 1b adds banners, 1c turns the course page into a workspace, and
 
 ### Demo sign-in
 
-Email: `nicolemargaretaurel@gmail.com`
-Password: not stored here. Choose your own.
+Email: `nicolemargaretaurel@gmail.com`  
+Password: `d3moUser!` *(redact or move to private instructor notes before publishing this repo publicly)*
 
 The account is not created automatically. Register it once at `/register` on each new database. Use this password nowhere else.
 

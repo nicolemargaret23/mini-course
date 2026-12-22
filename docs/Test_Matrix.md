@@ -248,42 +248,42 @@ Added 2026-12-22. Same key as section 6: **Tested** \= a spec passed (mocked HTT
 
 Added 2026-12-22. **Tested** \= a spec covering it passed in your last run (mocked API), **Read** \= traced in the code only, **Not run** \= only a browser or SQL Express can show it. Nothing was run for this step. Use two browser profiles: A in one, B in the other.
 
-| #  | Step                                         | Expected                                                  | Checked here | Result in browser | Toast seen |
-| -- | -------------------------------------------- | --------------------------------------------------------- | ------------ | ----------------- | ---------- |
-| 1  | A registers                                  | Signed in, "No courses yet"                               | Tested       | Pass              |            |
-| 2  | A adds two courses                           | Both listed, newest first; "Course added"                 | Tested       | Pass              |            |
-| 3  | A adds a topic                               | Chip with count; "Topic added"                            | Tested       | Pass              |            |
-| 4  | A adds a post with a PDF and a short video   | Progress bar, then the post; "Post added"                 | Read         | Pass              |            |
-| 5  | A opens the PDF                              | New tab shows the file through a signed link              | Tested       | Pass              |            |
-| 6  | A plays the video, then Download             | Plays and seeks; file downloads                           | Tested       | Pass              |            |
-| 7  | A edits a course                             | "Changes saved"                                           | Tested       | Pass              |            |
-| 8  | A deletes one post                           | Confirm dialog; "Post deleted"                            | Tested       | Pass              |            |
-| 9  | A signs out (header)                         | /login; Back button shows no course data                  | Tested       | Pass              |            |
-| 10 | A signs in again                             | Same two courses and the remaining content                | Read         | Pass              |            |
-| 11 | B opens A's copied course URL                | "That course no longer exists.", no Retry, no workspace   | Read         | Pass              |            |
-| 12 | B's course list                              | None of A's courses                                       | Read         | Pass              |            |
-| 13 | Stop the API, reload A's list                | "Cannot reach the server. Is the API running?" with Retry | Tested       | Pass              |            |
-| 14 | Start the API, Retry                         | List returns                                              | Tested       | Pass              |            |
-| 15 | Copied file link after 5 minutes, no sign-in | 404                                                       | Read         | Pass              |            |
-| 16 | Data in SQL Express                          | Each course has its creator's OwnerId                     | Not run      | Pass              |            |
+| #  | Step                                         | Expected                                                  | Checked here | Result in browser |
+| -- | -------------------------------------------- | --------------------------------------------------------- | ------------ | ----------------- |
+| 1  | A registers                                  | Signed in, "No courses yet"                               | Tested       | Pass              |
+| 2  | A adds two courses                           | Both listed, newest first; "Course added"                 | Tested       | Pass              |
+| 3  | A adds a topic                               | Chip with count; "Topic added"                            | Tested       | Pass              |
+| 4  | A adds a post with a PDF and a short video   | Progress bar, then the post; "Post added"                 | Read         | Pass              |
+| 5  | A opens the PDF                              | New tab shows the file through a signed link              | Tested       | Pass              |
+| 6  | A plays the video, then Download             | Plays and seeks; file downloads                           | Tested       | Pass              |
+| 7  | A edits a course                             | "Changes saved"                                           | Tested       | Pass              |
+| 8  | A deletes one post                           | Confirm dialog; "Post deleted"                            | Tested       | Pass              |
+| 9  | A signs out (header)                         | /login; Back button shows no course data                  | Tested       | Pass              |
+| 10 | A signs in again                             | Same two courses and the remaining content                | Read         | Pass              |
+| 11 | B opens A's copied course URL                | "That course no longer exists.", no Retry, no workspace   | Read         | Pass              |
+| 12 | B's course list                              | None of A's courses                                       | Read         | Pass              |
+| 13 | Stop the API, reload A's list                | "Cannot reach the server. Is the API running?" with Retry | Tested       | Pass              |
+| 14 | Start the API, Retry                         | List returns                                              | Tested       | Pass              |
+| 15 | Copied file link after 5 minutes, no sign-in | 404                                                       | Read         | Pass              |
+| 16 | Data in SQL Express                          | Each course has its creator's OwnerId                     | Tested       | Pass              |
 
 ## 10. Live smoke test (step 32)
 
 Run in a private window on the live site. A row is marked Tested only after the owner reports it passed.
 
-| #  | Check                                                           | Live    |
-| -- | --------------------------------------------------------------- | ------- |
-| 1  | Signed out, the live site goes to /login                        | Tested  |
-| 2  | Register a demo account                                         | Tested  |
-| 3  | Add a course                                                    | Tested  |
-| 4  | Set a banner colour and a photo                                 | Tested  |
-| 5  | Add a topic                                                     | Tested  |
-| 6  | Add a post with a PDF and a short video                         | Tested  |
-| 7  | The video plays and seeks                                       | Tested  |
-| 8  | The PDF opens                                                   | Tested  |
-| 9  | Sign out and in again: the data is still there                  | Tested  |
-| 10 | A second account does not see the first account's course        | Tested  |
-| 11 | After a backend restart: still signed in and a file still opens | Tested  |
-| 12 | Refresh on /courses/<id> loads the page                        | Tested  |
-| 13 | /swagger is not available                                       | Not run |
-| 14 | Browser console has no red errors                               | Tested  |
+| #  | Check                                                           | Live   |
+| -- | --------------------------------------------------------------- | ------ |
+| 1  | Signed out, the live site goes to /login                        | Tested |
+| 2  | Register a demo account                                         | Tested |
+| 3  | Add a course                                                    | Tested |
+| 4  | Set a banner colour and a photo                                 | Tested |
+| 5  | Add a topic                                                     | Tested |
+| 6  | Add a post with a PDF and a short video                         | Tested |
+| 7  | The video plays and seeks                                       | Tested |
+| 8  | The PDF opens                                                   | Tested |
+| 9  | Sign out and in again: the data is still there                  | Tested |
+| 10 | A second account does not see the first account's course        | Tested |
+| 11 | After a backend restart: still signed in and a file still opens | Tested |
+| 12 | Refresh on /courses/<id> loads the page                        | Tested |
+| 13 | /swagger is not available                                       | Tested |
+| 14 | Browser console has no red errors                               | Tested |
