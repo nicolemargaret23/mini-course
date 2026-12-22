@@ -18,9 +18,19 @@
             <app-avatar [preset]="profiles.profile()?.avatar ?? null" [photo]="profiles.photo()" />
             <div class="who">
               <strong>{{ profiles.name() }}</strong>
-              <span class="email" [title]="u.email">{{ u.email }}</span>
+              <span class="email">{{ u.email }}</span>
+              <button class="sign-out" type="button" (click)="signOut()">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M9 4H5v16h4M15 8l4 4-4 4M19 12H9" />
+                </svg>
+                Sign out
+              </button>
             </div>
-            <a class="edit" routerLink="/account" aria-label="Edit your account">✎</a>
+            <a class="edit" routerLink="/account" aria-label="Edit your account">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3" />
+              </svg>
+            </a>
           </div>
         }
       </div>

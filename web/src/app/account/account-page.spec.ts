@@ -53,6 +53,18 @@ describe('AccountPage', () => {
     put.flush({ ...profile, displayName: 'Nicole' });
     expect(TestBed.inject(ProfileService).name()).toBe('Nicole');
 
+    // Let the buttons re-enable: a click on a disabled button does nothing.
+    await fixture.whenStable();
+
+    // Picking a preset only previews it; Save changes sends it.
+    await click('button[aria-label="star"]');
+    http.expectNone(url);
+    await click('.save');
+    const picked = http.expectOne(url);
+    expect(picked.request.body).toEqual({ displayName: 'Nicole', avatar: 'star' });
+    picked.flush({ ...profile, displayName: 'Nicole', avatar: 'star' });
+    await fixture.whenStable();
+
     await click('.ask');
     expect((el.querySelector('.destroy') as HTMLButtonElement).disabled).toBe(true);
     await type('#password', 'pw');

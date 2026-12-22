@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { Observable } from 'rxjs';
+import { concatMap, Observable } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { toApiError } from '../courses/api-error';
 import { Button } from '../ui/button/button';
@@ -19,30 +19,39 @@ import { Profile, ProfileService } from './profile.service';
     <a routerLink="/">← Back to courses</a>
     <section class="card">
       <h2>Your account</h2>
-      <app-avatar class="big" [preset]="profiles.profile()?.avatar ?? null" [photo]="profiles.photo()" />
+      <app-avatar class="big" [preset]="preset() ?? profiles.profile()?.avatar ?? null"
+        [photo]="photo()?.url ?? (preset() ? null : profiles.photo())" />
       <div class="presets" role="group" aria-label="Preset avatars">
         @for (p of presets; track p) {
-          <button type="button" [attr.aria-label]="p" [attr.aria-pressed]="profiles.profile()?.avatar === p"
+          <button type="button" [attr.aria-label]="p"
+            [attr.aria-pressed]="!photo() && (preset() ?? profiles.profile()?.avatar) === p"
             [disabled]="busy() || !profiles.profile()" (click)="choose(p)">
             <app-avatar [preset]="p" />
           </button>
         }
       </div>
-      <app-photo-cropper [busy]="busy()" (cropped)="upload($event)" />
-    </section>
+      <app-photo-cropper #cropper [busy]="busy()" (cropped)="usePhoto($event)" />
 
-    <section class="card">
-      <label for="display-name">Display name</label>
-      <input #field id="display-name" maxlength="40" autocomplete="nickname" [value]="name()" (input)="name.set(field.value)" />
-      <p>{{ auth.currentUser()?.email }}</p>
-      <button appButton type="button" class="save" [disabled]="busy() || !profiles.profile()" (click)="saveName()">Save</button>
-      <button appButton variant="secondary" type="button" (click)="signOut()">Sign out</button>
+      <div class="field">
+        <label for="display-name">Display name</label>
+        <input #field id="display-name" maxlength="40" autocomplete="nickname" [value]="name()" (input)="name.set(field.value)" />
+        <p class="muted">{{ auth.currentUser()?.email }}</p>
+      </div>
+      @if (cropper.cropping()) {
+        <p class="muted center">Choose Use photo or Cancel before saving.</p>
+      } @else if (preset() || photo()) {
+        <p class="muted center" role="status">Your new picture is not saved yet.</p>
+      }
+      <button appButton type="button" class="save"
+        [disabled]="busy() || !profiles.profile() || cropper.cropping()" (click)="save()">Save changes</button>
     </section>
 
     <section class="card danger">
       <h2>Danger zone</h2>
-      <p>Deleting your account removes your courses, posts and files for good.</p>
-      <button appButton variant="danger-outline" type="button" class="ask" (click)="confirm.set(true)">Delete account</button>
+      <div class="danger-row">
+        <p>Deleting your account removes your courses, posts and files for good.</p>
+        <button appButton variant="danger" type="button" class="ask" (click)="confirm.set(true)">Delete account</button>
+      </div>
     </section>
 
     <app-dialog heading="Delete your account?" [(open)]="confirm" [dismissible]="!busy()">
@@ -55,13 +64,22 @@ import { Profile, ProfileService } from './profile.service';
   `,
   styles: `
     :host { display: grid; gap: var(--space-5); max-width: 36rem; margin-inline: auto; }
-    .card { display: grid; gap: var(--space-4); justify-items: start; padding: var(--space-5);
-      background: var(--color-surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); }
-    .big { --avatar-size: 8rem; }
-    .presets { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+    .card { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); padding: var(--space-5);
+      background: var(--color-surface); border: 1px solid transparent; border-radius: var(--radius-lg); box-shadow: var(--shadow-md); }
+    .big { --avatar-size: 8rem; justify-self: center; }
+    .presets { display: grid; grid-template-columns: repeat(4, max-content); justify-content: center; justify-self: center;
+      gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-lg);
+      background: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface)); }
     .presets button { padding: var(--space-1); border: 2px solid transparent; border-radius: 50%; background: none; cursor: pointer; }
-    .presets button[aria-pressed='true'] { border-color: var(--color-accent); }
-    .danger { border: 2px solid var(--color-danger); }
+    .presets button[aria-pressed='true'] { border-color: var(--color-accent); background: var(--color-surface); }
+    .field { display: grid; gap: var(--space-2); }
+    .muted { color: var(--color-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
+    .center { text-align: center; }
+    .save { justify-self: center; }
+    .danger { border-color: color-mix(in srgb, var(--color-danger) 40%, transparent);
+      background: color-mix(in srgb, var(--color-danger) 6%, var(--color-surface)); }
+    .danger-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); }
+    .danger-row p { flex: 1 1 14rem; }
   `,
 })
 export class AccountPage {
@@ -74,24 +92,44 @@ export class AccountPage {
   protected readonly presets = PRESETS;
   protected readonly name = linkedSignal(() => this.profiles.name());
   protected readonly busy = signal(false);
+  protected readonly preset = signal<string | null>(null);
+  protected readonly photo = signal<{ blob: Blob; url: string } | null>(null);
   protected readonly confirm = signal(false);
   protected readonly password = linkedSignal(() => (this.confirm(), ''));
 
   constructor() {
     this.run(this.profiles.load(), () => undefined);
+    this.destroyRef.onDestroy(() => this.setPhoto(null));
   }
 
-  protected saveName(): void {
-    this.run(this.profiles.save(this.name(), null), () => this.toasts.show('Changes saved'));
-  }
-
+  /** Picking only previews. Nothing is sent until Save changes. */
   protected choose(preset: string): void {
-    const current = this.profiles.profile()?.displayName ?? '';
-    this.run(this.profiles.save(current, preset), () => this.toasts.show('Changes saved'));
+    this.setPhoto(null);
+    this.preset.set(preset);
   }
 
-  protected upload(photo: Blob): void {
-    this.run(this.profiles.upload(photo), () => this.toasts.show('Changes saved'));
+  protected usePhoto(blob: Blob): void {
+    this.preset.set(null);
+    this.setPhoto(blob);
+  }
+
+  protected save(): void {
+    const name = this.name();
+    const photo = this.photo();
+    const call = photo
+      ? this.profiles.upload(photo.blob).pipe(concatMap(() => this.profiles.save(name, null)))
+      : this.profiles.save(name, this.preset());
+    this.run(call, () => {
+      this.preset.set(null);
+      this.setPhoto(null);
+      this.toasts.show('Changes saved');
+    });
+  }
+
+  private setPhoto(blob: Blob | null): void {
+    const old = this.photo();
+    if (old) URL.revokeObjectURL(old.url);
+    this.photo.set(blob && { blob, url: URL.createObjectURL(blob) });
   }
 
   protected signOut(): void {

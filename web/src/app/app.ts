@@ -30,6 +30,11 @@ export class App {
 
   protected readonly profiles = inject(ProfileService);
 
+  protected signOut(): void {
+    this.auth.logout();
+    void this.router.navigate(['/login']);
+  }
+
   constructor() {
     effect((onCleanup) => {
       if (!this.user()) return;

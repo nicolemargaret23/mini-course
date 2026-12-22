@@ -29,7 +29,7 @@
 }
 
 .band {
-  height: 4.5rem;
+  height: 3.5rem;
 }
 
 .badge {
@@ -59,10 +59,17 @@
   flex: 1;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-5) var(--space-4) var(--space-4);
+  padding: var(--space-4);
 }
 
 .title {
+  display: -webkit-box;
+  overflow: hidden;
+  /* Keeps the text clear of the badge that hangs into the body. */
+  padding-right: 3.5rem;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
   font-size: var(--text-lg);
   overflow-wrap: anywhere;
 }
@@ -97,6 +104,7 @@
 .description {
   display: -webkit-box;
   overflow: hidden;
+  min-height: 3lh;
   color: var(--color-muted);
   overflow-wrap: anywhere;
   -webkit-line-clamp: 3;
