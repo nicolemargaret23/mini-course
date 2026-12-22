@@ -8,7 +8,7 @@ A full-stack course management app built with **ASP.NET Core Web API (.NET 10)**
 * **GitHub repository:** [https://github.com/nicolemargaret23/mini-course](https://github.com/nicolemargaret23/mini-course)
 * **Submission docs:** [PDF](docs/submission/CourseCatalog_Aurel_Submission.pdf) · [Reflection](docs/reflection.md) · [API & App Screenshots (00–47, 27.5, 36.5)](docs/api-test-screenshots.md) · [Submission Checklist](docs/Submission.md) · [Deployment Notes](docs/Deployment.md)
 
-> **Live demo account:***
+> **Live demo account:**
 > * **Email:** [`nicolemargaretaurel@gmail.com`](mailto\:nicolemargaretaurel@gmail.com)
 > * **Password:** `d3moUser!`
 
