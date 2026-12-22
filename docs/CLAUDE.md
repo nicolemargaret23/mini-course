@@ -251,6 +251,8 @@ All tokens live in `web/src/styles.scss`. Screens and components use only these 
 
 * Step 29 (two-user walk and docs, 2026-12-22): README, Test_Matrix section 9 and this file updated. **Walk not run:** no .NET SDK, SQL Express, browser or installed npm packages here. The paths were read in the code and no blocker was found. Since your last recorded test run (411 of 412, spec then fixed) the course page layout changed: tests and build have not been reported for it.
 
+* Step 29 addition (back link, 2026-12-22): "Back to courses" on `/account` now matches the pill button on the course page. **Tested:** 412 Angular tests pass. **Built:** development build. **Not run:** browser.
+
 ## 6. Next
 
 * [x] Scaffold `api/` and `web/` (Swagger UI, EF packages, `.gitignore`, README skeleton).

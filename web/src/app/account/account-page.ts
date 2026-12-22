@@ -16,7 +16,7 @@ import { Profile, ProfileService } from './profile.service';
   selector: 'app-account-page',
   imports: [Avatar, Button, Dialog, PhotoCropper, RouterLink],
   template: `
-    <a routerLink="/">← Back to courses</a>
+    <a class="back" routerLink="/"><span aria-hidden="true">←</span> Back to courses</a>
     <section class="card">
       <h2>Your account</h2>
       <app-avatar class="big" [preset]="preset() ?? profiles.profile()?.avatar ?? null"
@@ -63,8 +63,12 @@ import { Profile, ProfileService } from './profile.service';
     </app-dialog>
   `,
   styles: `
-    :host { display: grid; gap: var(--space-5); max-width: 36rem; margin-inline: auto; }
-    .card { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); padding: var(--space-5);
+    :host { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
+    .back { display: inline-flex; align-items: center; gap: var(--space-2); justify-self: start; min-height: 2.75rem;
+      padding: 0 var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-pill);
+      background: var(--color-surface); font-weight: 700; text-decoration: none; }
+    .back:hover { background: var(--color-tint-1); }
+    .card { width: 100%; max-width: 36rem; justify-self: center; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); padding: var(--space-5);
       background: var(--color-surface); border: 1px solid transparent; border-radius: var(--radius-lg); box-shadow: var(--shadow-md); }
     .big { --avatar-size: 8rem; justify-self: center; }
     .presets { display: grid; grid-template-columns: repeat(4, max-content); justify-content: center; justify-self: center;
