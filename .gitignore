@@ -493,12 +493,12 @@ dist/
 appsettings.*.local.json
 
 # Uploaded banner photos (stage 1b). Keep the folder, ignore its contents.
-api/CourseCatalog.Api/uploads/banners/*
-!api/CourseCatalog.Api/uploads/banners/.gitkeep
+backend/CourseCatalog.Api/uploads/banners/*
+!backend/CourseCatalog.Api/uploads/banners/.gitkeep
 
 # Uploaded post files (stage 1c). Keep the folder, ignore its contents. Never served statically.
-api/CourseCatalog.Api/uploads/posts/*
-!api/CourseCatalog.Api/uploads/posts/.gitkeep
+backend/CourseCatalog.Api/uploads/posts/*
+!backend/CourseCatalog.Api/uploads/posts/.gitkeep
 
 # Oversize test file for api-tests.http request 26 (generated, not committed).
 docs/test-files/too-large.png
@@ -506,4 +506,4 @@ docs/test-files/too-large.png
 # Temporary oversize file for api-tests.http request 59 (created by hand, never committed).
 docs/test-files/over-50mb.pdf
 
-api/CourseCatalog.Api/uploads/avatars/*
+backend/CourseCatalog.Api/uploads/avatars/*

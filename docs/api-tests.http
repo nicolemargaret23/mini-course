@@ -155,7 +155,7 @@ Authorization: Bearer {{ownerToken}}
 ### Before request 21, create the oversize file once (PowerShell, repo root). It is gitignored:
 ###   [IO.File]::WriteAllBytes("docs\test-files\too-large.png", (New-Object byte[] (2MB + 1)))
 ### To look at the disk at any point (PowerShell, repo root):
-###   Get-ChildItem api\CourseCatalog.Api\uploads\banners
+###   Get-ChildItem backend\CourseCatalog.Api\uploads\banners
 ### Small test images live in docs/test-files/. Paths below are relative to this file.
 ### =====================================================================
 
@@ -500,7 +500,7 @@ Authorization: Bearer {{ownerToken}}
 ###   [IO.File]::WriteAllBytes("docs\test-files\over-50mb.pdf", (New-Object byte[] (51MB)))
 ### When you are done, delete it:  Remove-Item docs\test-files\over-50mb.pdf
 ### To count the stored files at any point (PowerShell, repo root):
-###   (Get-ChildItem api\CourseCatalog.Api\uploads\posts -File | Where-Object Name -ne ".gitkeep").Count
+###   (Get-ChildItem backend\CourseCatalog.Api\uploads\posts -File | Where-Object Name -ne ".gitkeep").Count
 ### Sample files live in docs/test-files/ (sample.* are valid, the others are bad on purpose).
 ### All 400 messages come back under a field name: title, body, topicId, links or files.
 ### =====================================================================

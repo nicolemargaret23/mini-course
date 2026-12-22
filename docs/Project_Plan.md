@@ -41,8 +41,8 @@ Tag the repo `stage-1-complete` before starting stage 1b, `stage-1b-complete` be
 | Client             | Angular, standalone components, reactive forms, SCSS                        | Required; reactive forms mirror the server rules            |
 | Client data access | CourseService over HttpClient; AuthService and an interceptor in stage 2    | Screens never call HTTP directly                            |
 | Client routing and messages | Angular Router; the existing ToastService | One route table; one place for success and error messages |
-| Banner files (stage 1b) | IFormFile upload, files on disk in api/CourseCatalog.Api/uploads/banners, static files served from /uploads | Simple and local; the database stores only the file name |
-| Workspace files (stage 1c) | IFormFile multipart upload, files on disk in api/CourseCatalog.Api/uploads/posts, downloaded through a controller with Range support | The database stores only details; a controller can add owner checks in stage 2 and lets video seek |
+| Banner files (stage 1b) | IFormFile upload, files on disk in backend/CourseCatalog.Api/uploads/banners, static files served from /uploads | Simple and local; the database stores only the file name |
+| Workspace files (stage 1c) | IFormFile multipart upload, files on disk in backend/CourseCatalog.Api/uploads/posts, downloaded through a controller with Range support | The database stores only details; a controller can add owner checks in stage 2 and lets video seek |
 | Wire format        | DTOs, not the EF entity                                                     | Stops over-posting and keeps the contract stable            |
 | Errors             | ProblemDetails                                                              | One error shape the form can read                           |
 | CORS               | Only http://localhost:4200, Authorization header allowed in stage 2         | Narrowest rule that works                                   |
@@ -158,7 +158,7 @@ Upload rules:
 
 * PNG, JPEG or WebP only, no SVG, at most 2 MB.
 * The extension (.png, .jpg, .jpeg, .webp) and the file signature (magic bytes) must both be allowed and must agree. The client's file name and content type are never trusted.
-* The file is saved as a random GUID name in `api/CourseCatalog.Api/uploads/banners` (gitignored). The saved extension comes from the detected type.
+* The file is saved as a random GUID name in `backend/CourseCatalog.Api/uploads/banners` (gitignored). The saved extension comes from the detected type.
 * Files are served read-only from `/uploads`, without directory listing.
 * The old file is deleted when a banner is replaced or removed, and when the course is deleted. Order on replace: write the new file, update the row, delete the old file; if the database step fails, delete the new file.
 * A course with a photo and a colour shows the photo; the colour is the fallback.
@@ -185,7 +185,7 @@ Workspace upload rules:
 * Allowed: PDF, MP4, WebM, PNG, JPEG, WebP, DOCX, PPTX, XLSX, TXT. Not allowed: HTML, SVG, scripts, programs, ZIP.
 * At most 5 files per post, 50 MB per file, 100 MB per post. The request size limit is raised for the post endpoint only.
 * The extension and the file signature must both be allowed and agree. The client's file name and content type are never trusted.
-* Saved under a GUID name in `api/CourseCatalog.Api/uploads/posts` (gitignored). Downloads go through the controller with our own content type, `X-Content-Type-Options: nosniff`, and an attachment disposition except for PDF, video and images.
+* Saved under a GUID name in `backend/CourseCatalog.Api/uploads/posts` (gitignored). Downloads go through the controller with our own content type, `X-Content-Type-Options: nosniff`, and an attachment disposition except for PDF, video and images.
 * Order on create: write the files, save the rows; if the database step fails, delete the files. Deleting a file, a post or the course deletes the files from disk.
 * Posts and topic names are shown as plain text, never as HTML.
 

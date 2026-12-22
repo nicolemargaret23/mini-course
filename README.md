@@ -6,13 +6,20 @@ A small full-stack app for keeping a list of courses. You can view, add, edit an
 
 | Part                                                                     | Where                   | Status                             |
 | ------------------------------------------------------------------------ | ----------------------- | ---------------------------------- |
-| ASP.NET Core Web API (.NET 10, controllers, EF Core, SQL Server Express) | `api/CourseCatalog.Api` | Sign-in, private courses, banner photos, topics, posts, files and links, profile |
-| Angular app (standalone components, reactive forms, SCSS)                | `web/`                  | Stage 1 screens done: list, search, sort, add, edit, delete, detail. Stage 1b banners: colour swatches and photo upload. Stage 1c workspace on the detail page: topics, posts with files and links, a Files and links tab |
+| ASP.NET Core Web API (.NET 10, controllers, EF Core, SQL Server Express) | `backend/CourseCatalog.Api` | Sign-in, private courses, banner photos, topics, posts, files and links, profile |
+| Angular app (standalone components, reactive forms, SCSS)                | `frontend/`                  | Stage 1 screens done: list, search, sort, add, edit, delete, detail. Stage 1b banners: colour swatches and photo upload. Stage 1c workspace on the detail page: topics, posts with files and links, a Files and links tab |
 | Project plan, API contract, notes                                        | `docs/`                 |                                    |
 
 Stage 1 is CRUD, 1b adds banners, 1c turns the course page into a workspace, and stage 2 adds sign-in: each user sees only their own courses. Stage 2 is written but its two-user walk in the browser has not been recorded yet. Test results are in `docs/Test_Matrix.md`.
 
 ## Sign in
+
+### Demo sign-in
+
+Email: `nicolemargaretaurel@gmail.com`
+Password: `d3moUser!`
+
+The account is not created automatically. Register it once at `/register` on each new database. Use this password nowhere else.
 
 ### Register the first user
 
@@ -76,7 +83,7 @@ A course looks like `{ "id": 1, "title": "...", "description": "...", "bannerCol
 
 A course can have a banner photo. When it has both a photo and a colour, the photo is shown and the colour is the fallback.
 
-* **Where files go:** `api/CourseCatalog.Api/uploads/banners`. The API creates the folder at startup if it is missing. Its contents are ignored by git (only `.gitkeep` is kept), so never commit photos.
+* **Where files go:** `backend/CourseCatalog.Api/uploads/banners`. The API creates the folder at startup if it is missing. Its contents are ignored by git (only `.gitkeep` is kept), so never commit photos.
 * **Size limit:** 2 MB per photo. A larger file is refused with "Photo must be 2 MB or smaller." (the app checks first and uploads nothing; the API returns 400 as a backstop).
 * **Accepted types:** PNG, JPEG and WebP only. No SVG, GIF or anything else. The app shows "Use a PNG, JPEG or WebP image." before uploading anything, and the API returns the same message as a 400. The API checks the file extension (`.png`, `.jpg`, `.jpeg`, `.webp`) and the file's real signature, and both must agree, so a text file renamed `.png` is refused.
 * **Names and serving:** each photo is saved under a random GUID name, never the name you uploaded. The folder is served read-only at `https://localhost:7100/uploads/banners/<guid>.<ext>`, with no directory listing.
@@ -87,7 +94,7 @@ A course can have a banner photo. When it has both a photo and a colour, the pho
 
 Open a course and the page below the course card has two tabs, **Posts** and **Files and links**. Topics work like folders: a post can sit under one topic, and deleting a topic keeps its posts under "No topic". A post has a title (3 to 100 characters), optional text (up to 2000), up to 5 files and up to 5 links.
 
-* **Where files go:** `api/CourseCatalog.Api/uploads/posts`. The API creates the folder at startup. Its contents are ignored by git (only `.gitkeep` is kept), so never commit uploads. Unlike banners, these files are **not** served as plain static files: they are downloaded only through `GET /api/courses/{id}/posts/{postId}/files/{fileId}`, with our own content type and `X-Content-Type-Options: nosniff`.
+* **Where files go:** `backend/CourseCatalog.Api/uploads/posts`. The API creates the folder at startup. Its contents are ignored by git (only `.gitkeep` is kept), so never commit uploads. Unlike banners, these files are **not** served as plain static files: they are downloaded only through `GET /api/courses/{id}/posts/{postId}/files/{fileId}`, with our own content type and `X-Content-Type-Options: nosniff`.
 * **Allowed types:** PDF, MP4, WebM, PNG, JPEG, WebP, DOCX, PPTX, XLSX and TXT. Not allowed: HTML, SVG, scripts, programs and ZIP. The API checks the file extension **and** the file's real signature, and both must agree, so an HTML file renamed `.pdf` is refused.
 * **Limits:** 5 files per post, 50 MB per file, 100 MB per post. A request body over 105 MB is stopped by the server with a 413 (some clients show a dropped connection instead). The app checks the count, size and type before uploading.
 * **Links:** `http` or `https` addresses only, up to 5 per post and 2000 characters each. `javascript:`, `data:`, `file:`, `ftp:`, spaces, a repeated address and an address with a user name or password are refused. The server never opens a link; the app shows it as text and opens it in a new tab.
@@ -109,17 +116,17 @@ Open a course and the page below the course card has two tabs, **Posts** and **F
 
 ## Create the database
 
-The connection string is in `api/CourseCatalog.Api/appsettings.json`. Change `NM\\SQLEXPRESS` to your own server name if it differs. Then create the database and its tables (courses, topics, posts, files, links) from the migrations:
+The connection string is in `backend/CourseCatalog.Api/appsettings.json`. Change `NM\\SQLEXPRESS` to your own server name if it differs. Then create the database and its tables (courses, topics, posts, files, links) from the migrations:
 
 ```powershell
-cd api/CourseCatalog.Api
+cd backend/CourseCatalog.Api
 dotnet ef database update
 ```
 
 ## Run the API
 
 ```powershell
-cd api/CourseCatalog.Api
+cd backend/CourseCatalog.Api
 dotnet run --launch-profile https
 ```
 
@@ -130,18 +137,18 @@ Swagger UI is at `https://localhost:7100/swagger` in Development. Ready-made req
 In a second terminal:
 
 ```powershell
-cd web
+cd frontend
 npm install
 npm start
 ```
 
-Open `http://localhost:4200`. The app calls the API at `https://localhost:7100/api/courses` (set in `web/src/environments`). If the API is not running, the list shows a banner with a Retry button.
+Open `http://localhost:4200`. The app calls the API at `https://localhost:7100/api/courses` (set in `frontend/src/environments`). If the API is not running, the list shows a banner with a Retry button.
 
 ## Run the tests
 
 ```powershell
-cd web
+cd frontend
 npm test -- --watch=false
 ```
 
-This runs the Angular unit tests (412 in the last recorded run). The API is checked by hand with `docs/api-tests.http`. A production build is `npm run build` in `web/`.
+This runs the Angular unit tests (412 in the last recorded run). The API is checked by hand with `docs/api-tests.http`. A production build is `npm run build` in `frontend/`.

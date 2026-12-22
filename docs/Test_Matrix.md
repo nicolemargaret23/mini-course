@@ -165,7 +165,7 @@ Not covered: the real API, 360px width, keyboard-only use and axe on the new swa
 
 ## 6. Stage 1c workspace buttons (step 20)
 
-Added 2026-12-21. "Checked here" says what was done without a browser: **Tested** \= a spec in `web/src/app/courses/workspace/workspace.spec.ts` (or the helper and service specs) ran and passed, with a mocked HTTP layer; **Read** \= checked by reading the code only; **Not run** \= needs a browser and the real API. The last two columns are blank on purpose: walk each row on your machine with the API running and fill them in.
+Added 2026-12-21. "Checked here" says what was done without a browser: **Tested** \= a spec in `frontend/src/app/courses/workspace/workspace.spec.ts` (or the helper and service specs) ran and passed, with a mocked HTTP layer; **Read** \= checked by reading the code only; **Not run** \= needs a browser and the real API. The last two columns are blank on purpose: walk each row on your machine with the API running and fill them in.
 
 | Where           | Button or control                                              | Expected                                                                                                  | Checked here                                                                                          | Result in browser | Toast seen      |
 | --------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ----------------- | --------------- |

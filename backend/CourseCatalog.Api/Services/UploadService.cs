@@ -67,7 +67,7 @@ public sealed class UploadBatch
     public void Complete() => _completed = true;
 }
 
-/// <summary>Checks and stores uploaded files under api/CourseCatalog.Api/uploads/&lt;folder&gt;.</summary>
+/// <summary>Checks and stores uploaded files under backend/CourseCatalog.Api/uploads/&lt;folder&gt;.</summary>
 public sealed class UploadService
 {
     private const int MaxDisplayNameLength = 200;
