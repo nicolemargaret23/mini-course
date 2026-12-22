@@ -116,7 +116,7 @@ Stage 1 is CRUD, 1b adds banners, 1c turns the course page into a workspace, and
 ### Demo sign-in
 
 Email: [`nicolemargaretaurel@gmail.com`](mailto\:nicolemargaretaurel@gmail.com)
-Password: `d3moUser!` *(redact or move to private instructor notes before publishing this repo publicly)*
+Password: `d3moUser!`
 
 The account is not created automatically. Register it once at `/register` on each new database. Use this password nowhere else.
 
