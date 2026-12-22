@@ -64,6 +64,7 @@ var app = builder.Build();
 var uploads = app.Services.GetRequiredService<UploadService>();
 uploads.EnsureFolder(UploadFolders.Banners);
 uploads.EnsureFolder(UploadFolders.Posts);
+uploads.EnsureFolder(UploadFolders.Avatars);
 
 // Finish any course delete that was interrupted (hidden but not yet removed). Never stops the API from starting.
 try
@@ -99,9 +100,27 @@ app.UseStaticFiles(new StaticFileOptions
     OnPrepareResponse = ctx => ctx.Context.Response.Headers.XContentTypeOptions = "nosniff",
 });
 
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(uploads.FolderPath(UploadFolders.Avatars)),
+    RequestPath = UploadFolders.AvatarsUrlPath,
+    OnPrepareResponse = ctx => ctx.Context.Response.Headers.XContentTypeOptions = "nosniff",
+});
+
 app.UseCors(AngularDevPolicy);
 
 app.UseAuthentication();
+// A token outlives its account, so refuse tokens of deleted users.
+app.Use(async (context, next) =>
+{
+    if (context.User.Identity?.IsAuthenticated == true
+        && await context.RequestServices.GetRequiredService<UserManager<IdentityUser>>().GetUserAsync(context.User) is null)
+    {
+        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        return;
+    }
+    await next();
+});
 app.UseAuthorization();
 
 app.MapGroup("/api/auth").MapIdentityApi<IdentityUser>();

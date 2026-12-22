@@ -342,6 +342,10 @@ describe('Workspace', () => {
           ],
         }),
       ]);
+      // The image preview on the Posts tab asks for its signed link.
+      http.expectOne(`${base}/posts/1/files/f2/link`).flush({ url: '/signed?t=x' });
+      await settle();
+
       const names = () =>
         Array.from(el.querySelectorAll('app-files-tab .entry .title'), (t) =>
           t.textContent?.trim(),

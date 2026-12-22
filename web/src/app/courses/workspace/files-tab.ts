@@ -13,6 +13,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Observable } from 'rxjs';
 import { Button } from '../../ui/button/button';
 import { Dialog } from '../../ui/dialog/dialog';
 import { EmptyState } from '../../ui/empty-state/empty-state';
@@ -26,12 +27,12 @@ import {
   FileFilterType,
   FileSortKey,
   FileTopicFilter,
-  fileSrc,
   filterFiles,
   formatBytes,
   sortFiles,
   toLibraryItems,
 } from '../post.utils';
+import { FileActions } from './file-actions.service';
 import { WorkspaceData } from './workspace-data';
 
 const KIND_LABELS: Record<LibraryItem['kind'], string> = {
@@ -156,13 +157,13 @@ const KIND_LABELS: Record<LibraryItem['kind'], string> = {
                     Open <span class="visually-hidden">{{ item.name }} (opens in a new tab)</span>
                   </a>
                 } @else if (opens(item)) {
-                  <a appButton variant="secondary" class="open" [href]="src(item.url)" target="_blank" rel="noopener noreferrer">
+                  <button appButton variant="secondary" type="button" class="open" (click)="openFile(item)">
                     Open <span class="visually-hidden">{{ item.name }} (opens in a new tab)</span>
-                  </a>
+                  </button>
                 } @else {
-                  <a appButton variant="secondary" class="open" [href]="src(item.url)">
+                  <button appButton variant="secondary" type="button" class="open" (click)="downloadFile(item)">
                     Download <span class="visually-hidden">{{ item.name }}</span>
-                  </a>
+                  </button>
                 }
                 <button appButton variant="secondary" type="button" class="go" (click)="goToPost.emit(item.postId)">
                   Go to post <span class="visually-hidden">{{ item.postTitle }}</span>
@@ -204,6 +205,7 @@ export class FilesTab {
   protected readonly data = inject(WorkspaceData);
   private readonly service = inject(PostService);
   private readonly toasts = inject(ToastService);
+  private readonly files = inject(FileActions);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -228,7 +230,6 @@ export class FilesTab {
   protected readonly sort = signal<FileSortKey>('newest');
   protected readonly pending = signal<LibraryItem | null>(null);
   protected readonly deleting = signal(false);
-  protected readonly src = fileSrc;
   protected readonly size = formatBytes;
 
   /** A topic that no longer exists falls back to All. */
@@ -276,6 +277,20 @@ export class FilesTab {
   /** The browser can show these; everything else is sent as a download. */
   protected opens(item: LibraryItem): boolean {
     return item.kind === 'pdf' || item.kind === 'video' || item.kind === 'image';
+  }
+
+  protected openFile(item: LibraryItem): void {
+    this.run(this.files.open(this.courseId(), item.postId, item.fileId!));
+  }
+
+  protected downloadFile(item: LibraryItem): void {
+    this.run(this.files.download(this.courseId(), item.postId, item.fileId!));
+  }
+
+  private run(action: Observable<void>): void {
+    action
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ error: () => this.data.refresh() });
   }
 
   protected dialogChanged(open: boolean): void {

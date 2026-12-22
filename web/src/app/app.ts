@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, effect, inject, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
   ActivatedRouteSnapshot,
@@ -8,12 +8,15 @@ import {
   RouterOutlet,
 } from '@angular/router';
 import { filter, map } from 'rxjs';
+import { Avatar } from './account/avatar';
+import { ProfileService } from './account/profile.service';
+import { AuthService } from './auth/auth.service';
 import { Backdrop } from './ui/backdrop/backdrop';
 import { Button } from './ui/button/button';
 import { Toasts } from './ui/toast/toasts';
 
 @Component({
-  imports: [RouterLink, RouterOutlet, Backdrop, Button, Toasts],
+  imports: [Avatar, RouterLink, RouterOutlet, Backdrop, Button, Toasts],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',
@@ -22,6 +25,19 @@ export class App {
   protected readonly appName = 'Course Catalog';
 
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
+  protected readonly user = this.auth.currentUser;
+
+  protected readonly profiles = inject(ProfileService);
+
+  constructor() {
+    effect((onCleanup) => {
+      if (!this.user()) return;
+      // Quietly: without a profile the header shows the email name and the default avatar.
+      const load = untracked(() => this.profiles.load().subscribe({ error: () => undefined }));
+      onCleanup(() => load.unsubscribe());
+    });
+  }
 
   /**
    * True on a route marked `data: { bare: true }` (sign in, register): the page uses the whole window, so the

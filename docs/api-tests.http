@@ -1078,3 +1078,25 @@ GET {{host}}{{signedPdfUrl}}
 ### 95. Cleanup: User A deletes the Stage 2 course (204). Its post and both files go with it.
 DELETE {{host}}/api/courses/{{courseAId}}
 Authorization: Bearer {{userAToken}}
+
+
+### Profile (step 28). Paste a fresh access token. Use a throwaway account for the delete.
+@profileToken = paste-token-here
+
+### Get profile -> 200
+GET https://localhost:7100/api/profile
+Authorization: Bearer {{profileToken}}
+
+### Name and preset -> 200
+PUT https://localhost:7100/api/profile
+Authorization: Bearer {{profileToken}}
+Content-Type: application/json
+
+{ "displayName": "Nicole", "avatar": "cupcake" }
+
+### Wrong password -> 400
+POST https://localhost:7100/api/profile/delete
+Authorization: Bearer {{profileToken}}
+Content-Type: application/json
+
+{ "password": "wrong" }

@@ -1,0 +1,10 @@
+:host {
+  display: block;
+}
+
+video,
+img {
+  display: block;
+  max-width: 100%;
+  border-radius: var(--radius-md);
+}

@@ -13,9 +13,22 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<PostFile> PostFiles => Set<PostFile>();
     public DbSet<PostLink> PostLinks => Set<PostLink>();
 
+    public DbSet<UserProfile> UserProfiles => Set<UserProfile>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<UserProfile>(b =>
+        {
+            b.HasKey(p => p.UserId);
+            b.Property(p => p.DisplayName).HasMaxLength(40);
+            b.Property(p => p.Avatar).HasMaxLength(20);
+            b.Property(p => p.AvatarFile).HasMaxLength(100);
+            b.HasOne<IdentityUser>().WithOne()
+                .HasForeignKey<UserProfile>(p => p.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
 
         modelBuilder.Entity<Course>(b =>
         {

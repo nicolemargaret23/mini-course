@@ -56,3 +56,15 @@ img {
   border-radius: var(--radius-md);
   object-fit: cover;
 }
+
+.file-link {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}

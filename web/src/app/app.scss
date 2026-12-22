@@ -37,6 +37,51 @@
   z-index: 1;
 }
 
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.divider {
+  align-self: stretch;
+  border-left: 2px solid var(--color-border-strong);
+}
+
+.profile {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.who {
+  display: grid;
+  min-width: 0;
+}
+
+.who strong,
+.email {
+  max-width: 12rem;
+  font-size: var(--text-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.edit {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 2px solid var(--color-accent);
+  border-radius: 50%;
+  background: var(--color-surface);
+  text-decoration: none;
+}
+
 h1 {
   font-size: var(--text-2xl);
 }
@@ -70,7 +115,13 @@ h1 {
     padding: var(--space-5) var(--space-4);
   }
 
-  .hero > button {
+  .actions,
+  .actions > button,
+  .profile {
     width: 100%;
+  }
+
+  .divider {
+    display: none;
   }
 }

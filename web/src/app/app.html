@@ -10,7 +10,20 @@
         <h1>{{ appName }}</h1>
         <p class="tagline">A little shelf for all your courses.</p>
       </div>
-      <button appButton type="button" routerLink="/courses/new">Add course</button>
+      <div class="actions">
+        <button appButton type="button" routerLink="/courses/new">Add course</button>
+        @if (user(); as u) {
+          <span class="divider" aria-hidden="true"></span>
+          <div class="profile">
+            <app-avatar [preset]="profiles.profile()?.avatar ?? null" [photo]="profiles.photo()" />
+            <div class="who">
+              <strong>{{ profiles.name() }}</strong>
+              <span class="email" [title]="u.email">{{ u.email }}</span>
+            </div>
+            <a class="edit" routerLink="/account" aria-label="Edit your account">✎</a>
+          </div>
+        }
+      </div>
     </div>
   </header>
 }

@@ -505,3 +505,5 @@ docs/test-files/too-large.png
 
 # Temporary oversize file for api-tests.http request 59 (created by hand, never committed).
 docs/test-files/over-50mb.pdf
+
+api/CourseCatalog.Api/uploads/avatars/*

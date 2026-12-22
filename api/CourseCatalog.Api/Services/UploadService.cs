@@ -12,6 +12,9 @@ public static class UploadFolders
 
     /// <summary>Post files. Never served statically: downloads go through the controller.</summary>
     public const string Posts = "posts";
+
+    public const string Avatars = "avatars";
+    public const string AvatarsUrlPath = "/uploads/avatars";
 }
 
 /// <summary>Thrown when the disk could not be read or written. The message is fixed and never contains a path.</summary>

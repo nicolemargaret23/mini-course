@@ -27,6 +27,21 @@ public sealed class CourseDeletionService(AppDbContext db, UploadService uploads
         return true;
     }
 
+    /// <summary>Removes every course of one owner, hidden ones too. False if any could not be fully removed.</summary>
+    public async Task<bool> DeleteAllForOwnerAsync(string ownerId)
+    {
+        var owned = await db.Courses.Where(c => c.OwnerId == ownerId).ToListAsync();
+        foreach (var course in owned) course.DeletedAt ??= DateTime.UtcNow;
+        await db.SaveChangesAsync();
+
+        var allGone = true;
+        foreach (var course in owned)
+        {
+            if (!await FinishAsync(course, CancellationToken.None)) allGone = false;
+        }
+        return allGone;
+    }
+
     /// <summary>
     /// Steps 2 and 3 for a hidden course: every post file, then the banner file, then the course row
     /// (the database removes its topics, posts, file rows and link rows). Returns true when the row is gone.

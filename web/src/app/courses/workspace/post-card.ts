@@ -14,20 +14,23 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
+import { Observable } from 'rxjs';
 import { Button } from '../../ui/button/button';
 import { ToastService } from '../../ui/toast/toast.service';
 import { toApiError } from '../api-error';
 import { LinkInput, Post, PostFile } from '../post.model';
 import { PostService } from '../post.service';
-import { checkLinks, fileSrc, formatBytes, linkHost } from '../post.utils';
+import { checkLinks, formatBytes, linkHost } from '../post.utils';
 import { Topic } from '../topic.model';
+import { FileActions } from './file-actions.service';
+import { FileMedia } from './file-media';
 import { LinkEditor } from './link-editor';
 import { bodyError, PostFields, postForm, PostFormGroup, titleError } from './post-fields';
 
 /** One post: its text, links and files, or the inline edit form. */
 @Component({
   selector: 'app-post-card',
-  imports: [Button, DatePipe, LinkEditor, PostFields, ReactiveFormsModule],
+  imports: [Button, DatePipe, FileMedia, LinkEditor, PostFields, ReactiveFormsModule],
   template: `
     <article class="group panel">
       @if (form(); as f) {
@@ -89,37 +92,24 @@ import { bodyError, PostFields, postForm, PostFormGroup, titleError } from './po
           <ul class="items" aria-label="Files">
             @for (file of post().files; track file.id) {
               <li class="file">
-                @if (file.kind === 'video') {
-                  <video
-                    controls
-                    preload="metadata"
-                    [src]="src(file.url)"
-                    [attr.aria-label]="file.name"
-                  ></video>
-                }
-                @if (file.kind === 'image') {
-                  <img [src]="src(file.url)" [alt]="'Preview of ' + file.name" loading="lazy" />
+                @if (file.kind === 'video' || file.kind === 'image') {
+                  <app-file-media
+                    [courseId]="post().courseId"
+                    [postId]="post().id"
+                    [file]="file"
+                    (stale)="stale.emit()"
+                  />
                 }
                 <div class="row">
                   <span class="name">
-                    @switch (file.kind) {
-                      @case ('video') {
-                        <!-- The API is another origin, where the download attribute is ignored. -->
-                        <a [href]="src(file.url) + '?download=true'">Download {{ file.name }}</a>
-                      }
-                      @case ('pdf') {
-                        <a [href]="src(file.url)" target="_blank" rel="noopener noreferrer">
-                          {{ file.name }} <span class="meta">(opens in a new tab)</span>
-                        </a>
-                      }
-                      @case ('image') {
-                        <a [href]="src(file.url)" target="_blank" rel="noopener noreferrer">
-                          {{ file.name }} <span class="meta">(opens in a new tab)</span>
-                        </a>
-                      }
-                      @default {
-                        <a [href]="src(file.url)">Download {{ file.name }}</a>
-                      }
+                    @if (file.kind === 'pdf' || file.kind === 'image') {
+                      <button type="button" class="file-link open-file" (click)="openFile(file)">
+                        {{ file.name }} <span class="meta">(opens in a new tab)</span>
+                      </button>
+                    } @else {
+                      <button type="button" class="file-link download-file" (click)="downloadFile(file)">
+                        Download {{ file.name }}
+                      </button>
                     }
                     <span class="meta">{{ size(file.sizeBytes) }}</span>
                   </span>
@@ -168,6 +158,7 @@ export class PostCard {
 
   private readonly service = inject(PostService);
   private readonly toasts = inject(ToastService);
+  private readonly files = inject(FileActions);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -179,8 +170,23 @@ export class PostCard {
   protected readonly links = signal<readonly LinkInput[]>([]);
   protected readonly errors = signal<Record<string, string>>({});
   protected readonly saving = signal(false);
-  protected readonly src = fileSrc;
   protected readonly size = formatBytes;
+
+  protected openFile(file: PostFile): void {
+    const { courseId, id } = this.post();
+    this.run(this.files.open(courseId, id, file.id));
+  }
+
+  protected downloadFile(file: PostFile): void {
+    const { courseId, id } = this.post();
+    this.run(this.files.download(courseId, id, file.id));
+  }
+
+  private run(action: Observable<void>): void {
+    action
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ error: () => this.stale.emit() });
+  }
 
   protected startEdit(): void {
     const { title, body, topicId, links } = this.post();
