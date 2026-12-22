@@ -249,6 +249,8 @@ All tokens live in `web/src/styles.scss`. Screens and components use only these 
 * Step 28 addition (account page, 2026-12-22): header shows Add course, a divider, avatar, name, email and an edit button; Sign out moved to `/account`, which also has eight preset avatars, photo crop and upload, display name (40 max) and Delete account (password required). API: `UserProfile`, `/api/profile` (GET, PUT, PUT avatar, POST delete), `uploads/avatars` served like banners, deleted users' tokens get 401. Migration `AddUserProfile` is generated on your machine. **Tested/built:** Angular only (mocked API). **Not compiled, not run:** all the new C#. **Not run:** browser.
 * Step 28 addition (header and card polish, 2026-12-22): larger italic name; full email with no ellipsis (wraps only under 30rem); Sign out under the email (also still on `/account`); stronger edit button border and more header padding; card banner 3.5rem, title clamp 2, description 3 lines, equal card heights. Divider and toolbar bottom alignment were already in place. Then: smaller edit button (2.25rem, SVG pencil) raised toward the top; Sign out is a tinted pill with a filled hover. Account page: one card with one Save changes button (avatar picks are previewed until saved), 2x4 preset tray, styled upload button, duplicate Sign out removed, tinted Danger zone (password dialog unchanged). On your machine: build passed, tests 411 of 412; the failure was in the new spec step (clicked before the button re-enabled), now fixed, rerun pending. Course page: column matches the header (`--detail-max`), badge on the left, tabs capped at 420px, topic chips and New topic on one row, New post beside the Posts heading. Then: back link pill; badge beside title and description; Posts and Files headings visually hidden (still focus targets); chips and New post on one row; horizontal file cards. Course card banner 3.5rem, badge top-aligned with the title. **Not run.** **Not run:** tests, build, browser.
 
+* Step 29 (two-user walk and docs, 2026-12-22): README, Test_Matrix section 9 and this file updated. **Walk not run:** no .NET SDK, SQL Express, browser or installed npm packages here. The paths were read in the code and no blocker was found. Since your last recorded test run (411 of 412, spec then fixed) the course page layout changed: tests and build have not been reported for it.
+
 ## 6. Next
 
 * [x] Scaffold `api/` and `web/` (Swagger UI, EF packages, `.gitignore`, README skeleton).
@@ -283,8 +285,15 @@ All tokens live in `web/src/styles.scss`. Screens and components use only these 
   * [x] Step 27: real sign-in and register pages (split layout, no shell header on them), returnUrl after login. Written and unit-tested (405 tests); you walk them in the browser. The sign-out button moved to step 28.
   * [x] Step 28 (written; you check it in the browser): the signed-in email and a Sign out button in the shell, clear in-memory data on sign out, use `fileLink` for the video, image, PDF and Download links in the workspace; show the expired-link error.
   * [ ] You: browser check of step 28, then the stage 2 checklist.
+  * [ ] You: rerun tests and build, walk Test_Matrix section 9 in two browser profiles, then tag `stage-2-complete`.
 
 ## 7. Known risks and unverified items
+
+* Stage 2 two-user walk is not run (step 29). Ownership and the "That course no longer exists." result are read from the code only.
+* Tabs in one browser profile share the saved session, but an open tab keeps its own copy until reload and can write it back on refresh. Use two profiles for two users.
+* After 5 wrong passwords Identity locks the account for 5 minutes (framework default); the app still says "Wrong email or password."
+* A signed file link works for anyone who has it for 5 minutes, even after sign out. Banners and avatars need no token.
+* The tag name `stage-2-complete` follows the earlier pattern; it was not in the plan.
 
 * Title minimum of 3 and description maximum of 500 are my assumptions, not from the exercise.
 * Exact .NET and Angular versions, and Swagger UI setup, not yet verified in docs.

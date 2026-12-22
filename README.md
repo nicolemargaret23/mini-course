@@ -6,11 +6,46 @@ A small full-stack app for keeping a list of courses. You can view, add, edit an
 
 | Part                                                                     | Where                   | Status                             |
 | ------------------------------------------------------------------------ | ----------------------- | ---------------------------------- |
-| ASP.NET Core Web API (.NET 10, controllers, EF Core, SQL Server Express) | `api/CourseCatalog.Api` | Courses CRUD, banner photos, topics, posts, files and links done |
+| ASP.NET Core Web API (.NET 10, controllers, EF Core, SQL Server Express) | `api/CourseCatalog.Api` | Sign-in, private courses, banner photos, topics, posts, files and links, profile |
 | Angular app (standalone components, reactive forms, SCSS)                | `web/`                  | Stage 1 screens done: list, search, sort, add, edit, delete, detail. Stage 1b banners: colour swatches and photo upload. Stage 1c workspace on the detail page: topics, posts with files and links, a Files and links tab |
 | Project plan, API contract, notes                                        | `docs/`                 |                                    |
 
-Stage 1 is full CRUD with no login: search, sort, toasts, clickable cards and a detail page. Stage 1b adds a banner to each course (a colour or an uploaded photo); it is built and browser-checked against a stand-in API, and waits for a run against the real API. Stage 1c turns the detail page into a course workspace: topics, posts with files and links, and a Files and links tab; it is built and unit-tested, and waits for a walk through every button in the browser with the real API. Stage 2 (sign in, private courses per user) is planned but not started. See `docs/Project_Plan.md`. Test results and the button audit are in `docs/Test_Matrix.md`.
+Stage 1 is CRUD, 1b adds banners, 1c turns the course page into a workspace, and stage 2 adds sign-in: each user sees only their own courses. Stage 2 is written but its two-user walk in the browser has not been recorded yet. Test results are in `docs/Test_Matrix.md`.
+
+## Sign in
+
+### Register the first user
+
+Create the database, start the API and the app (below), then open `http://localhost:4200/register`. Enter an email and a password; you are signed in and see an empty course list. There is no seeded account, email confirmation or password reset.
+
+If your database still has courses from stage 1, delete them in the app before applying the stage 2 migrations, because they have no owner.
+
+### Password rules
+
+ASP.NET Core Identity defaults (this project does not change them): at least 6 characters, with an uppercase letter, a lowercase letter, a digit and a symbol. After 5 wrong passwords the account is locked for 5 minutes; the sign-in page still says "Wrong email or password." during that time.
+
+### What is kept in localStorage
+
+The app saves the email, access token and refresh token under `courseCatalog.session`, so a reload keeps you signed in. Any script running on this origin could read them; this is an accepted trade-off for a course exercise. Sign out removes them from this browser only, as the API has no sign-out endpoint. By default the access token lasts 1 hour and the refresh token 14 days. To test two users at once, use two browser profiles: tabs in one profile share this storage.
+
+### Banners and avatars are not private
+
+Banner photos and uploaded avatars are served without sign-in, under unguessable file names. Anyone who has the address can open the image.
+
+### How signed file links work
+
+A video, image or new tab cannot send the sign-in token, so the app first calls `POST /api/courses/{courseId}/posts/{postId}/files/{fileId}/link`. The API checks that you own the course and returns a URL with a token in `?t=`. The token works for that one file for 5 minutes. Anyone holding the URL can use it until it expires, even after you sign out, so do not share it. An expired or changed token gets 404 unless the request also carries the owner's sign-in token.
+
+## Which tag to submit
+
+Submit `stage-2-complete` once every stage 2 row in `docs/Test_Matrix.md` passes in the browser:
+
+```powershell
+git tag stage-2-complete
+git push origin stage-2-complete
+```
+
+If the walk does not pass in time, submit `stage-1c-complete`.
 
 ## The API
 
@@ -18,7 +53,10 @@ Base URL: `https://localhost:7100`
 
 | Method and route           | Success                      | Errors   |
 | -------------------------- | ---------------------------- | -------- |
-| `GET /api/courses`         | 200, list of courses         |          |
+| `POST /api/auth/register`, `/login`, `/refresh` | 200 | 400, 401 |
+| `GET`, `PUT /api/profile`, `PUT /api/profile/avatar`, `POST /api/profile/delete` | 200, 200, 200, 204 | 400, 401 |
+| `POST /api/courses/{id}/posts/{postId}/files/{fileId}/link` | 200, `{ url }` | 404 |
+| `GET /api/courses`         | 200, your courses            | 401      |
 | `GET /api/courses/{id}`    | 200                          | 404      |
 | `POST /api/courses`        | 201 with a `Location` header | 400      |
 | `PUT /api/courses/{id}`    | 204                          | 400, 404 |
@@ -32,7 +70,7 @@ Base URL: `https://localhost:7100`
 | `DELETE /api/courses/{id}/posts/{postId}` | 204 | 404 |
 | `GET` and `DELETE /api/courses/{id}/posts/{postId}/files/{fileId}` | 200 or 206 (file, Range supported), 204 | 404 |
 
-A course looks like `{ "id": 1, "title": "...", "description": "...", "bannerColor": "sage", "bannerImageUrl": "/uploads/banners/<guid>.png" }`. The title is trimmed, required, and 3 to 100 characters. The description is optional, up to 500 characters. `bannerColor` is null or one of `lilac`, `blush`, `sage`, `sand`, `sky`, `butter` (anything else is a 400); `bannerImageUrl` is null when there is no photo. Errors come back as ProblemDetails. Only `http://localhost:4200` is allowed by CORS.
+A course looks like `{ "id": 1, "title": "...", "description": "...", "bannerColor": "sage", "bannerImageUrl": "/uploads/banners/<guid>.png" }`. The title is trimmed, required, and 3 to 100 characters. The description is optional, up to 500 characters. `bannerColor` is null or one of `lilac`, `blush`, `sage`, `sand`, `sky`, `butter` (anything else is a 400); `bannerImageUrl` is null when there is no photo. Every route except `/api/auth` and a signed file link needs a bearer token (401 without it). Someone else's course is a 404. Errors come back as ProblemDetails. Only `http://localhost:4200` is allowed by CORS.
 
 ## Banner photos and the uploads folder
 
@@ -106,4 +144,4 @@ cd web
 npm test -- --watch=false
 ```
 
-This runs the Angular unit tests (259 at the time of writing, including the workspace specs in `web/src/app/courses/workspace/workspace.spec.ts`). The API is checked by hand with `docs/api-tests.http`. A production build is `npm run build` in `web/`.
+This runs the Angular unit tests (412 in the last recorded run). The API is checked by hand with `docs/api-tests.http`. A production build is `npm run build` in `web/`.
