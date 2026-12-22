@@ -32,7 +32,7 @@ export type TopicFilter = 'all' | 'none' | number;
     </div>
     <div class="tools">
       <button appButton variant="secondary" type="button" class="new-topic" (click)="open(null)">
-        New topic
+        <span aria-hidden="true">+</span> New topic
       </button>
       @if (current(); as topic) {
         <button appButton variant="secondary" type="button" class="rename-topic" (click)="open(topic)">

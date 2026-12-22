@@ -96,6 +96,8 @@
 
   /* Layout */
   --container-max: 70rem;
+  /* Course page column. Same as the header card; lower it (e.g. 820px) for a narrower page. */
+  --detail-max: var(--container-max);
 }
 
 *,

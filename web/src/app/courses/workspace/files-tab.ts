@@ -58,7 +58,7 @@ const KIND_LABELS: Record<LibraryItem['kind'], string> = {
         (retry)="data.load()"
       />
     } @else {
-      <h2 class="heading" tabindex="-1">Files and links</h2>
+      <h2 class="heading visually-hidden" tabindex="-1">Files and links</h2>
       @if (!items().length) {
         <app-empty-state
           heading="No files yet"
@@ -92,6 +92,7 @@ const KIND_LABELS: Record<LibraryItem['kind'], string> = {
               #search
               id="files-search"
               type="search"
+              placeholder="Search by title..."
               autocomplete="off"
               [value]="text()"
               (input)="text.set(search.value)"
@@ -122,35 +123,37 @@ const KIND_LABELS: Record<LibraryItem['kind'], string> = {
         <ul class="items">
           @for (item of shown(); track item.key) {
             <li class="entry">
-              <span class="kind">
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                  @switch (item.kind) {
-                    @case ('link') {
-                      <path d="M10 14l4-4M8 11l-3 3a3.5 3.5 0 005 5l3-3M16 13l3-3a3.5 3.5 0 00-5-5l-3 3" />
+              <div class="info">
+                <span class="kind">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    @switch (item.kind) {
+                      @case ('link') {
+                        <path d="M10 14l4-4M8 11l-3 3a3.5 3.5 0 005 5l3-3M16 13l3-3a3.5 3.5 0 00-5-5l-3 3" />
+                      }
+                      @case ('video') {
+                        <path d="M4 6h11v12H4zM15 10l5-3v10l-5-3" />
+                      }
+                      @case ('image') {
+                        <path d="M4 5h16v14H4zM4 16l5-5 5 5 2-2 4 4M15 9h.01" />
+                      }
+                      @default {
+                        <path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6" />
+                      }
                     }
-                    @case ('video') {
-                      <path d="M4 6h11v12H4zM15 10l5-3v10l-5-3" />
-                    }
-                    @case ('image') {
-                      <path d="M4 5h16v14H4zM4 16l5-5 5 5 2-2 4 4M15 9h.01" />
-                    }
-                    @default {
-                      <path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6" />
-                    }
+                  </svg>
+                  {{ kindLabel(item) }}
+                </span>
+                <p class="title">{{ item.name }}</p>
+                <p class="meta">
+                  @if (item.type === 'link') {
+                    <span>{{ item.host }}</span>
+                  } @else {
+                    <span>{{ size(item.sizeBytes) }}</span>
                   }
-                </svg>
-                {{ kindLabel(item) }}
-              </span>
-              <p class="title">{{ item.name }}</p>
-              <p class="meta">
-                @if (item.type === 'link') {
-                  <span>{{ item.host }}</span>
-                } @else {
-                  <span>{{ size(item.sizeBytes) }}</span>
-                }
-                <span>{{ item.createdAt | date: 'mediumDate' }}</span>
-                <span>{{ topicName(item.topicId) }}</span>
-              </p>
+                  <span>{{ item.createdAt | date: 'mediumDate' }}</span>
+                  <span class="topic">{{ topicName(item.topicId) }}</span>
+                </p>
+              </div>
               <div class="row">
                 @if (item.type === 'link') {
                   <a appButton variant="secondary" class="open" [href]="item.url" target="_blank" rel="noopener noreferrer">

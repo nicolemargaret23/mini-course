@@ -32,7 +32,9 @@ import { bodyError, PostFields, postForm, titleError } from './post-fields';
   imports: [Button, LinkEditor, PostFields, ReactiveFormsModule],
   template: `
     @if (!open()) {
-      <button appButton type="button" class="open-form" (click)="show()">New post</button>
+      <button appButton type="button" class="open-form" (click)="show()">
+        <span aria-hidden="true">+</span> New post
+      </button>
     }
     <!-- Hidden, not removed, so Close keeps what was typed and chosen. -->
     <form

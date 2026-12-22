@@ -46,24 +46,26 @@ type Pending =
         (retry)="load()"
       />
     } @else {
-      <app-topic-bar
-        [courseId]="courseId()"
-        [topics]="topics()"
-        [posts]="posts()"
-        [selected]="filter()"
-        (selectedChange)="selected.set($event)"
-        (changed)="topicChanged($event)"
-        (removeTopic)="pending.set({ kind: 'topic', topic: $event })"
-        (stale)="refresh()"
-      />
-      <app-post-form
-        [courseId]="courseId()"
-        [topics]="topics()"
-        (created)="postCreated($event)"
-        (stale)="refresh()"
-      />
+      <h2 class="list-heading visually-hidden" tabindex="-1">Posts</h2>
+      <div class="posts-head">
+        <app-topic-bar
+          [courseId]="courseId()"
+          [topics]="topics()"
+          [posts]="posts()"
+          [selected]="filter()"
+          (selectedChange)="selected.set($event)"
+          (changed)="topicChanged($event)"
+          (removeTopic)="pending.set({ kind: 'topic', topic: $event })"
+          (stale)="refresh()"
+        />
+        <app-post-form
+          [courseId]="courseId()"
+          [topics]="topics()"
+          (created)="postCreated($event)"
+          (stale)="refresh()"
+        />
+      </div>
 
-      <h2 class="list-heading" tabindex="-1">Posts</h2>
       <!-- Filtered posts are hidden, not removed, so an unsaved edit survives a chip click. -->
       <ul class="list">
         @for (post of posts(); track post.id) {

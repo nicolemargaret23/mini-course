@@ -9,8 +9,17 @@
   box-shadow: var(--shadow-sm);
 }
 
+/* The button and the form sit directly in the posts tab's heading grid. */
+:host {
+  display: contents;
+}
+
 .open-form {
-  width: 100%;
+  grid-area: 1 / 2;
+}
+
+.panel {
+  grid-column: 1 / -1;
 }
 
 /* .group sets display, which would otherwise beat the hidden attribute. */
@@ -39,4 +48,11 @@ h2 {
 .percent {
   min-width: 3rem;
   font-weight: 700;
+}
+
+@media (max-width: 40rem) {
+  .open-form {
+    grid-area: 2 / 1;
+    justify-self: start;
+  }
 }

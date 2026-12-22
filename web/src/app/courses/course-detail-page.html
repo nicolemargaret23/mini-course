@@ -40,16 +40,17 @@
           </button>
         </div>
       </div>
-      <app-course-banner class="band" [src]="bannerImage()" [color]="c.bannerColor" [tone]="tone()">
-        <span class="badge" aria-hidden="true">{{ initial() }}</span>
-      </app-course-banner>
+      <app-course-banner class="band" [src]="bannerImage()" [color]="c.bannerColor" [tone]="tone()" />
       <div class="body">
-        <h2 class="title">{{ c.title }}</h2>
-        @if (c.description) {
-          <p class="description">{{ c.description }}</p>
-        } @else {
-          <p class="description none">No description</p>
-        }
+        <span class="badge" aria-hidden="true">{{ initial() }}</span>
+        <div class="text">
+          <h2 class="title">{{ c.title }}</h2>
+          @if (c.description) {
+            <p class="description">{{ c.description }}</p>
+          } @else {
+            <p class="description none">No description</p>
+          }
+        </div>
       </div>
     </article>
   </div>

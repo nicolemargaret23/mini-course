@@ -4,8 +4,22 @@
   gap: var(--space-5);
 }
 
-.list-heading {
-  font-size: var(--text-xl);
+/* Topic chips on the left, New post on the right; the open form takes the next row. */
+.posts-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+app-topic-bar {
+  grid-area: 1 / 1;
+}
+
+@media (max-width: 40rem) {
+  .posts-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .list {
