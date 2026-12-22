@@ -975,7 +975,7 @@ GET {{host}}{{signedPdfUrl}}&download=true
 GET {{host}}/api/courses/{{courseAId}}/posts/{{postAId}}/files/{{pdfAId}}?t=tampered-token
 
 ### 78 setup: paste the text after ?t= from request 72's response here (no quotes, no spaces), then send request 78
-@pdfToken = CfDJ8NS3BzACPV1OiMSSo7IlDU_fpA8S-b8lkPtV8auyGcl34tFw2sRv6yaDwSVoKJHIZ16ovnJU4XPNHIkk93LDHXFcqB1C-PQRiPPJBGQ2TVbppF-hcsB3kGR4f9k6zD5oCrEaPorl1voNGH2Ub3q2wHacUQed383C24zI_tIDcEIy1r_e5kz-qfe1s_vqGAkVNA
+@pdfToken = <paste-the-token-from-request-72>
 
 ### 78. Wrong-file token: the PDF's token used on the MP4 (404, title "File not found")
 GET {{host}}/api/courses/{{courseAId}}/posts/{{postAId}}/files/{{mp4AId}}?t={{pdfToken}}

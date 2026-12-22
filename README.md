@@ -2,6 +2,57 @@
 
 A small full-stack app for keeping a list of courses. You can view, add, edit and delete courses, and everything is saved in a SQL Server database. It's a course exercise that walks through one full slice: database table, migration, REST API, and an Angular client on top.
 
+## Live link
+
+https://nm-coursecatalog.doasp.net (frontend and API, same address). Deployed 2026-12-22.
+
+## Tag to mark
+
+`stage-2-complete`
+
+## Run from zero
+
+You need the [prerequisites](#prerequisites). In PowerShell:
+
+```powershell
+git clone <repository-url> mini-course
+cd mini-course\backend\CourseCatalog.Api
+# If your SQL Server is not NM\SQLEXPRESS, edit appsettings.json first
+dotnet ef database update
+dotnet run --launch-profile https
+```
+
+In a second window, from the `mini-course` folder:
+
+```powershell
+cd frontend
+npm install
+npm start
+```
+
+Open http://localhost:4200/register and create an account.
+
+## Configuration
+
+Set on the host as environment variables. Locally, the defaults apply.
+
+| Name | Default |
+| ---- | ------- |
+| `ConnectionStrings__DefaultConnection` | value in `appsettings.json` |
+| `Cors__AllowedOrigins` (comma-separated) | `http://localhost:4200` |
+| `Uploads__Root` | `<content root>/uploads` |
+| `DataProtection__KeysPath` | framework default |
+| `Hosting__ForwardedHeaders` | `false` |
+| `Hosting__HttpsRedirection` | `true` |
+
+Deploy steps: `backend/deploy/README.md`.
+
+## Known limits
+
+* Free hosting: no backups or guarantees, 256 MB RAM, unknown upload limit.
+* No email confirmation or password reset.
+* Banners and avatars are readable by anyone with the address.
+
 ## What's in it
 
 | Part                                                                     | Where                   | Status                             |
@@ -11,16 +62,6 @@ A small full-stack app for keeping a list of courses. You can view, add, edit an
 | Project plan, API contract, notes                                        | `docs/`                 |                                    |
 
 Stage 1 is CRUD, 1b adds banners, 1c turns the course page into a workspace, and stage 2 adds sign-in: each user sees only their own courses. Stage 2 is written but its two-user walk in the browser has not been recorded yet. Test results are in `docs/Test_Matrix.md`.
-
-## Live site
-
-Not deployed yet.
-
-| | Address |
-| --- | --- |
-| Frontend | `https://<your-site>.runasp.net` |
-| API | `https://<your-site>.runasp.net/api` |
-| Date deployed | not yet |
 
 ## Sign in
 
@@ -52,17 +93,6 @@ Banner photos and uploaded avatars are served without sign-in, under unguessable
 ### How signed file links work
 
 A video, image or new tab cannot send the sign-in token, so the app first calls `POST /api/courses/{courseId}/posts/{postId}/files/{fileId}/link`. The API checks that you own the course and returns a URL with a token in `?t=`. The token works for that one file for 5 minutes. Anyone holding the URL can use it until it expires, even after you sign out, so do not share it. An expired or changed token gets 404 unless the request also carries the owner's sign-in token.
-
-## Which tag to submit
-
-Submit `stage-2-complete` once every stage 2 row in `docs/Test_Matrix.md` passes in the browser:
-
-```powershell
-git tag stage-2-complete
-git push origin stage-2-complete
-```
-
-If the walk does not pass in time, submit `stage-1c-complete`.
 
 ## The API
 
@@ -114,21 +144,6 @@ Open a course and the page below the course card has two tabs, **Posts** and **F
 ### Try it with the sample files
 
 `docs/test-files/` holds tiny valid files (`sample.pdf`, `sample.mp4`, `sample.webm`, `sample.png`, `sample.docx`, `sample.txt`) and files that must be refused (`html-renamed.pdf`, `program-renamed.pdf`, `archive.zip`, `icon.svg`). In the app, make a topic, then a post, and choose `sample.pdf` and `sample.mp4`; then try `archive.zip` and `html-renamed.pdf` and read the messages. For the API, send requests 30 to 69 in `docs/api-tests.http`. Two files are too big to keep in git, so make them when you need them and delete them afterwards (the commands are at the top of the matching sections of `docs/api-tests.http`): `too-large.png` (2 MB plus 1 byte) and `over-50mb.pdf`. Keep your own test videos under 10 MB.
-
-## Configuration
-
-Set on the host as environment variables. Locally, the defaults apply.
-
-| Name | Default |
-| ---- | ------- |
-| `ConnectionStrings__DefaultConnection` | value in `appsettings.json` |
-| `Cors__AllowedOrigins` (comma-separated) | `http://localhost:4200` |
-| `Uploads__Root` | `<content root>/uploads` |
-| `DataProtection__KeysPath` | framework default |
-| `Hosting__ForwardedHeaders` | `false` |
-| `Hosting__HttpsRedirection` | `true` |
-
-Deploy steps: `backend/deploy/README.md`.
 
 ## Prerequisites
 

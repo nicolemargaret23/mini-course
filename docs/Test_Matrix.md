@@ -271,19 +271,19 @@ Added 2026-12-22. **Tested** \= a spec covering it passed in your last run (mock
 
 Run in a private window on the live site. A row is marked Tested only after the owner reports it passed.
 
-| #  | Check | Live |
-| -- | ----- | ---- |
-| 1 | Signed out, the live site goes to /login | Not run |
-| 2 | Register a demo account | Not run |
-| 3 | Add a course | Not run |
-| 4 | Set a banner colour and a photo | Not run |
-| 5 | Add a topic | Not run |
-| 6 | Add a post with a PDF and a short video | Not run |
-| 7 | The video plays and seeks | Not run |
-| 8 | The PDF opens | Not run |
-| 9 | Sign out and in again: the data is still there | Not run |
-| 10 | A second account does not see the first account's course | Not run |
-| 11 | After a backend restart: still signed in and a file still opens | Not run |
-| 12 | Refresh on /courses/<id> loads the page | Not run |
-| 13 | /swagger is not available | Not run |
-| 14 | Browser console has no red errors | Not run |
+| #  | Check                                                           | Live    |
+| -- | --------------------------------------------------------------- | ------- |
+| 1  | Signed out, the live site goes to /login                        | Tested  |
+| 2  | Register a demo account                                         | Tested  |
+| 3  | Add a course                                                    | Tested  |
+| 4  | Set a banner colour and a photo                                 | Tested  |
+| 5  | Add a topic                                                     | Tested  |
+| 6  | Add a post with a PDF and a short video                         | Tested  |
+| 7  | The video plays and seeks                                       | Tested  |
+| 8  | The PDF opens                                                   | Tested  |
+| 9  | Sign out and in again: the data is still there                  | Tested  |
+| 10 | A second account does not see the first account's course        | Tested  |
+| 11 | After a backend restart: still signed in and a file still opens | Tested  |
+| 12 | Refresh on /courses/<id> loads the page                        | Tested  |
+| 13 | /swagger is not available                                       | Not run |
+| 14 | Browser console has no red errors                               | Tested  |

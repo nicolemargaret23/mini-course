@@ -190,7 +190,7 @@ Stage 2 decisions:
 
 Deployment (step 31, plan in `docs/Deployment.md`): the database stays SQL Server. Chosen: option B, MonsterASP.NET Free (2026-12-22); one site serves Angular and the API. Host settings come from the host, never from the repo. The README names the demo email only; no password is stored there.
 
-Live (step 32): not deployed yet. Frontend and API: `https://<your-site>.runasp.net`. Date: not yet. Mark `docs/Test_Matrix.md` section 10 Tested only when the owner says a row passed.
+Live (step 32): frontend and API `https://nm-coursecatalog.doasp.net`, deployed 2026-12-22. Mark `docs/Test_Matrix.md` section 10 Tested only when the owner says a row passed.
 
 Step 31 code (2026-12-22): settings from the host, `/health` and `/health/ready`, `web.config` (105 MB), SPA fallback, live `environment.ts` placeholder, `backend/deploy/README.md`, `docs/deploy-tests.http`. Backend since compiled on the owner's machine (locked-exe warnings only); not run there as far as reported. Frontend tests and build not reported.
 
@@ -260,6 +260,8 @@ All tokens live in `frontend/src/styles.scss`. Screens and components use only t
 * Step 29 addition (back link, 2026-12-22): "Back to courses" on `/account` now matches the pill button on the course page. **Tested:** 412 Angular tests pass. **Built:** development build. **Not run:** browser.
 
 * Step 30 (folder rename, 2026-12-22): the top-level folders are now `backend/` and `frontend/`. Paths in docs, ignore rules and two comments updated; no behaviour change. Older entries show the new names. The Angular project name in `angular.json` is unchanged. **Tested:** 412 Angular tests pass on a renamed copy. **Built:** development build. **Not run:** the API, the move on Windows, browser. You move the folders, then check that a banner and a post file still load.
+
+* Step 33 (submission, 2026-12-22): `docs/make-submission.ps1` (**not run**), `docs/Submission.md`, README top, PDF in `docs/submission/` (course list from the live site), pasted token removed from `docs/api-tests.http`. Clean-copy run **not run** (no .NET SDK or package download here). Live: `https://nm-coursecatalog.doasp.net` (frontend and API), 2026-12-22, HTTPS on.
 
 ## 6. Next
 
