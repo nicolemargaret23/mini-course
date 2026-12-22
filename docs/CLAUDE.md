@@ -262,6 +262,7 @@ All tokens live in `frontend/src/styles.scss`. Screens and components use only t
 * Step 30 (folder rename, 2026-12-22): the top-level folders are now `backend/` and `frontend/`. Paths in docs, ignore rules and two comments updated; no behaviour change. Older entries show the new names. The Angular project name in `angular.json` is unchanged. **Tested:** 412 Angular tests pass on a renamed copy. **Built:** development build. **Not run:** the API, the move on Windows, browser. You move the folders, then check that a banner and a post file still load.
 
 * Step 33 (submission, 2026-12-22): `docs/make-submission.ps1` (**not run**), `docs/Submission.md`, README top, PDF in `docs/submission/` (course list from the live site), pasted token removed from `docs/api-tests.http`. Clean-copy run **not run** (no .NET SDK or package download here). Live: `https://nm-coursecatalog.doasp.net` (frontend and API), 2026-12-22, HTTPS on.
+* Final docs pass (2026-12-22): removed outdated statements in README, Deployment.md, Submission.md and Test_Matrix.md. Docs only; nothing compiled or run for this change.
 
 ## 6. Next
 

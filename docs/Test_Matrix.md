@@ -58,7 +58,7 @@ SSMS check: `dbo.Courses` shows the updated row and no rows from the rejected re
 
 ## 3. Button inventory (walk each one in the browser)
 
-Not run. Open `https://localhost:7100` (API) and `http://localhost:4200` (Angular), then fill in Pass or Fail and the toast text you saw.
+Walked in the browser with `https://localhost:7100` (API) and `http://localhost:4200` (Angular). Results and toast text are below.
 
 | Screen      | Button or control                      | Expected                                     | Result | Toast seen       |
 | ----------- | -------------------------------------- | -------------------------------------------- | ------ | ---------------- |

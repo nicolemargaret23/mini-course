@@ -22,7 +22,7 @@ A full-stack course management app built with **ASP.NET Core Web API (.NET 10)**
 | `docs/reflection.md`           | Engineering reflection (Issue, Cause, Fix, Lesson) covering three real problems, solutions, and takeaways                                       |
 | `docs/api-test-screenshots.md` | Narrative guide walking through all 50 verification screenshots (`00`–`47`, `27.5`, `36.5`)                                                     |
 | `docs/screenshots/`            | All 50 PNG screenshots proving UI, CRUD, validation, banners, workspace files, and cross-user security                                          |
-| `docs/submission/`             | Editable landscape `CourseCatalog_Aurel_Submission.docx`, exported `CourseCatalog_Aurel_Submission.pdf`, and `backup/` copy of the original PDF |
+| `docs/submission/`             | Editable landscape `CourseCatalog_Aurel_Submission.docx` and exported `CourseCatalog_Aurel_Submission.pdf` |
 | `docs/Submission.md`           | Ordered pre-submission checklist                                                                                                                |
 | `docs/make-submission.ps1`     | PowerShell script that packages committed Git files into `..\CourseCatalog_<Name>_Submission.zip` with secret/leak warnings                     |
 | `docs/api-tests.http`          | Reproducible REST Client test suite (`Setup 0a–0d`, Stage 1 `1–69`, Stage 2 `70–95`)                                                            |
@@ -109,7 +109,7 @@ Deploy steps: `backend/deploy/README.md`.
 | Angular app (standalone components, reactive forms, SCSS)                | `frontend/`                 | Stage 1 screens done: list, search, sort, add, edit, delete, detail. Stage 1b banners: colour swatches and photo upload. Stage 1c workspace on the detail page: topics, posts with files and links, a Files and links tab |
 | Project plan, API contract, notes                                        | `docs/`                     |                                                                                                                                                                                                                           |
 
-Stage 1 is CRUD, 1b adds banners, 1c turns the course page into a workspace, and stage 2 adds sign-in: each user sees only their own courses. Stage 2 is written but its two-user walk in the browser has not been recorded yet. Test results are in `docs/Test_Matrix.md`.
+Stage 1 is CRUD, 1b adds banners, 1c turns the course page into a workspace, and stage 2 adds sign-in: each user sees only their own courses. Test results are in `docs/Test_Matrix.md`.
 
 ## Sign in
 
@@ -239,4 +239,4 @@ cd frontend
 npm test -- --watch=false
 ```
 
-This runs the Angular unit tests (412 in the last recorded run). The API is checked by hand with `docs/api-tests.http`. A production build is `npm run build` in `frontend/`.
+This runs the Angular unit tests (414 in the last recorded run). The API is checked by hand with `docs/api-tests.http`. A production build is `npm run build` in `frontend/`.

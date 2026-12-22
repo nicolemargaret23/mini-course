@@ -1,6 +1,6 @@
 # Deployment
 
-Code is prepared (step 31); the backend changes are not compiled. Nothing is deployed. Steps are in `backend/deploy/README.md`. Facts checked 2026-12-22; check them again on deploy day.
+The app is deployed at https://nm-coursecatalog.doasp.net (2026-12-22). Deploy steps are in `backend/deploy/README.md`. Facts checked 2026-12-22; check them again on deploy day.
 
 ## Options
 
