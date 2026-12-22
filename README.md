@@ -6,7 +6,7 @@ A full-stack course management app built with **ASP.NET Core Web API (.NET 10)**
 
 * **Live deployment:** [https://nm-coursecatalog.doasp.net](https://nm-coursecatalog.doasp.net) (Angular frontend and ASP.NET Core API served from one origin, HTTPS enabled; deployed 2026-12-22)
 * **GitHub repository:** [https://github.com/nicolemargaret23/mini-course](https://github.com/nicolemargaret23/mini-course)
-* **Submission docs:** [Engineering Reflection](docs/reflection.md) · [API & App Screenshots (00–47, 27.5, 36.5)](docs/api-test-screenshots.md) · [Submission Checklist](docs/Submission.md) · [Deployment Notes](docs/Deployment.md)
+* **Submission docs:** [Reflection](docs/reflection.md) · [API & App Screenshots (00–47, 27.5, 36.5)](docs/api-test-screenshots.md) · [Submission Checklist](docs/Submission.md) · [Deployment Notes](docs/Deployment.md)
 
 > **Live demo account:*** **Email:** [`nicolemargaretaurel@gmail.com`](mailto\:nicolemargaretaurel@gmail.com)
 > * **Password:** `d3moUser!`
