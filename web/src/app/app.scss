@@ -50,6 +50,10 @@ h1 {
   padding-block: var(--space-6) var(--space-8);
 }
 
+.main.bare {
+  padding: 0;
+}
+
 .main:focus {
   outline: none;
 }

@@ -1,0 +1,33 @@
+<h1>Sign in</h1>
+<p class="intro">Sign in to see your courses, topics, posts and files.</p>
+
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  @if (problem(); as message) {
+    <app-error-banner [message]="message" />
+  }
+
+  <app-auth-field
+    label="Email"
+    fieldId="login-email"
+    type="email"
+    autocomplete="email"
+    [control]="form.controls.email"
+    [error]="emailError()"
+  />
+  <app-auth-field
+    label="Password"
+    fieldId="login-password"
+    type="password"
+    autocomplete="current-password"
+    [control]="form.controls.password"
+    [error]="passwordError()"
+  />
+
+  <button appButton class="submit" type="submit" [disabled]="saving()">
+    {{ saving() ? 'Signing in…' : 'Sign in' }}
+  </button>
+
+  <p class="switch">
+    New here? <a routerLink="/register" queryParamsHandling="preserve">Create an account</a>
+  </p>
+</form>

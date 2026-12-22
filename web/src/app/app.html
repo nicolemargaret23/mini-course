@@ -1,17 +1,21 @@
-<app-backdrop />
+@if (bare() === false) {
+  <app-backdrop />
+}
 <a class="skip-link" href="#main">Skip to content</a>
 
-<header class="container">
-  <div class="hero">
-    <div class="hero-text">
-      <h1>{{ appName }}</h1>
-      <p class="tagline">A little shelf for all your courses.</p>
+@if (bare() === false) {
+  <header class="container">
+    <div class="hero">
+      <div class="hero-text">
+        <h1>{{ appName }}</h1>
+        <p class="tagline">A little shelf for all your courses.</p>
+      </div>
+      <button appButton type="button" routerLink="/courses/new">Add course</button>
     </div>
-    <button appButton type="button" routerLink="/courses/new">Add course</button>
-  </div>
-</header>
+  </header>
+}
 
-<main id="main" class="container main">
+<main id="main" class="main" [class.container]="!bare()" [class.bare]="bare()">
   <router-outlet />
 </main>
 

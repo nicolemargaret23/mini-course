@@ -1,0 +1,33 @@
+<section class="carousel" aria-roledescription="carousel" aria-label="About Course Catalog">
+  <div class="layers" aria-hidden="true">
+    @for (s of slides; track $index) {
+      <div class="layer" [class.active]="$index === index()"
+        [class.entering]="$index === index() && previous() !== null"
+        [class.leaving]="$index === previous()" [attr.data-slide]="$index"></div>
+    }
+    <span class="sparkle one"></span>
+    <span class="sparkle two"></span>
+    <span class="sparkle three"></span>
+    <div class="scrim"></div>
+  </div>
+
+  <div class="content">
+    <p class="tagline" [attr.aria-live]="rotating() ? 'off' : 'polite'" aria-atomic="true">
+      {{ slides[index()] }}
+    </p>
+    <div class="dots" role="group" aria-label="Choose a slide">
+      @for (s of slides; track $index) {
+        <button
+          type="button"
+          class="dot"
+          [class.on]="$index === index()"
+          [attr.aria-label]="'Slide ' + ($index + 1) + ' of ' + slides.length"
+          [attr.aria-current]="$index === index() ? 'true' : null"
+          (click)="go($index)"
+        >
+          <span></span>
+        </button>
+      }
+    </div>
+  </div>
+</section>

@@ -1,0 +1,122 @@
+:host {
+  display: block;
+  min-height: 100dvh;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: 11fr 9fr;
+  min-height: 100dvh;
+}
+
+.hero {
+  min-height: 100dvh;
+}
+
+.panel {
+  display: flex;
+  align-items: center;
+  padding: var(--space-6) var(--space-7);
+  background: var(--color-bg);
+}
+
+.inner {
+  width: min(var(--form-max), 100%);
+  margin-inline: auto;
+}
+
+/* The name sits on a small patch of bath tiles with two soap bubbles. */
+.wordmark {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-6);
+  padding: var(--space-5) var(--space-4);
+  border: 3px solid var(--color-surface);
+  border-radius: var(--radius-lg);
+  background:
+    linear-gradient(var(--color-grout) 2px, transparent 2px) 0 0 / 2rem 2rem,
+    linear-gradient(90deg, var(--color-grout) 2px, transparent 2px) 0 0 / 2rem 2rem,
+    var(--color-tile-b);
+  box-shadow: var(--shadow-sm);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  line-height: 1;
+  font-synthesis: none;
+}
+
+.wordmark::before,
+.wordmark::after {
+  content: '';
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  border: 2px solid var(--color-sparkle-3);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 32% 30%,
+    var(--color-bubble) 0 18%,
+    color-mix(in srgb, var(--color-bubble) 45%, transparent) 22%
+  );
+}
+
+.wordmark::before {
+  --size: 1.75rem;
+  top: -0.75rem;
+  right: 1rem;
+}
+
+.wordmark::after {
+  --size: 1rem;
+  bottom: -0.5rem;
+  left: 1.5rem;
+}
+
+.mark {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.tile {
+  fill: var(--color-accent);
+}
+
+.book {
+  fill: var(--color-tint-2);
+}
+
+.shelf {
+  fill: none;
+  stroke: var(--color-tint-4);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.divider {
+  margin: var(--space-6) 0 var(--space-4);
+  border: 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.footer {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 48rem) {
+  .split {
+    grid-template-columns: 1fr;
+    grid-template-rows: var(--hero-band-height) 1fr;
+  }
+
+  .hero {
+    min-height: var(--hero-band-height);
+  }
+
+  .panel {
+    align-items: flex-start;
+    padding: var(--space-5) var(--space-4) var(--space-6);
+  }
+}

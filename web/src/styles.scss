@@ -47,6 +47,16 @@
   --color-sparkle-2: #e8c872;
   --color-sparkle-3: #b9a3d6;
 
+  /* Sign-in and register pages (stage 2): soft hero gradients, a dark scrim for the words, form width */
+  --color-hero-1: #f7cfe0;
+  --color-hero-2: #d9c5ee;
+  --color-hero-3: #fbe7ef;
+  --color-scrim: #2f2124;
+  --color-on-hero: #ffffff;
+  --color-dot: #ffffff;
+  --form-max: 26rem;
+  --hero-band-height: 10rem;
+
   /* Fonts: display is self-hosted (see @font-face above); body comes from the Google Fonts link in index.html */
   --font-display: 'Macondo Swash Caps', Georgia, 'Times New Roman', serif;
   --font-body: 'Nunito Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;

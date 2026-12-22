@@ -1,7 +1,13 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRouteSnapshot, provideRouter, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
+import {
+  ActivatedRouteSnapshot,
+  provideRouter,
+  Router,
+  RouterStateSnapshot,
+  UrlTree,
+} from '@angular/router';
 import { authGuard, guestGuard } from './auth.guards';
 import { AuthService, SESSION_STORAGE_KEY } from './auth.service';
 import { routes } from '../app.routes';
@@ -70,9 +76,31 @@ describe('route guards', () => {
       (path) => expect(guardsOf(path)).toEqual([authGuard]),
     );
 
-    it.each(['login', 'register'])('"%s" uses guestGuard and nothing else', (path) =>
-      expect(guardsOf(path)).toEqual([guestGuard]),
+    // /login and /register are children of one layout route that carries the guard and the `bare` flag.
+    const layout = () => routes.find((r) => r.children && r.path === '');
+
+    it('/login and /register share one layout route that uses guestGuard and nothing else', () => {
+      expect(layout()?.canActivate).toEqual([guestGuard]);
+    });
+
+    it('the layout is marked bare, so the app shell hides its header and backdrop', () => {
+      expect(layout()?.data).toEqual({ bare: true });
+    });
+
+    it.each(['login', 'register'])(
+      '"%s" is a child of the layout with no guard of its own',
+      (path) => {
+        const child = layout()?.children?.find((r) => r.path === path);
+        expect(child).toBeDefined();
+        expect(child?.canActivate).toBeUndefined();
+      },
     );
+
+    it('no course route is bare', () => {
+      for (const path of ['', 'courses/new', 'courses/:id', 'courses/:id/edit']) {
+        expect(routes.find((r) => r.path === path && !r.children)?.data).toBeUndefined();
+      }
+    });
 
     it('courses/new is still listed before courses/:id', () => {
       const paths = routes.map((r) => r.path);

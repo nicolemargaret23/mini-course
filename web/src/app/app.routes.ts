@@ -29,15 +29,22 @@ export const routes: Routes = [
     loadComponent: () => import('./courses/course-form-page').then((m) => m.CourseFormPage),
   },
   {
-    path: 'login',
-    title: 'Sign in',
+    // /login and /register share one frame. `bare` tells the app shell to hide its header and backdrop.
+    path: '',
     canActivate: [guestGuard],
-    loadComponent: () => import('./auth/login-page').then((m) => m.LoginPage),
-  },
-  {
-    path: 'register',
-    title: 'Create an account',
-    canActivate: [guestGuard],
-    loadComponent: () => import('./auth/register-page').then((m) => m.RegisterPage),
+    data: { bare: true },
+    loadComponent: () => import('./auth/auth-layout').then((m) => m.AuthLayout),
+    children: [
+      {
+        path: 'login',
+        title: 'Sign in',
+        loadComponent: () => import('./auth/login-page').then((m) => m.LoginPage),
+      },
+      {
+        path: 'register',
+        title: 'Create an account',
+        loadComponent: () => import('./auth/register-page').then((m) => m.RegisterPage),
+      },
+    ],
   },
 ];

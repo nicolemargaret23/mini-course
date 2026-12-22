@@ -1,0 +1,45 @@
+<h1>Create your account</h1>
+<p class="intro">Make an account to keep your own private courses.</p>
+
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  @if (problem(); as message) {
+    <app-error-banner [message]="message" />
+  }
+
+  <app-auth-field
+    label="Email"
+    fieldId="register-email"
+    type="email"
+    autocomplete="email"
+    [control]="form.controls.email"
+    [error]="emailError()"
+  />
+  <app-auth-field
+    label="Password"
+    fieldId="register-password"
+    type="password"
+    autocomplete="new-password"
+    [control]="form.controls.password"
+    [error]="passwordError()"
+  />
+  <app-auth-field
+    label="Confirm password"
+    fieldId="register-confirm"
+    type="password"
+    autocomplete="new-password"
+    [control]="form.controls.confirm"
+    [error]="confirmError()"
+  />
+
+  @if (created()) {
+    <a appButton class="submit" routerLink="/login" queryParamsHandling="preserve">Go to sign in</a>
+  } @else {
+    <button appButton class="submit" type="submit" [disabled]="saving()">
+      {{ saving() ? 'Creating account…' : 'Create account' }}
+    </button>
+  }
+
+  <p class="switch">
+    Already have an account? <a routerLink="/login" queryParamsHandling="preserve">Sign in</a>
+  </p>
+</form>
