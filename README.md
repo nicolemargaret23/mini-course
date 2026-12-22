@@ -12,12 +12,22 @@ A small full-stack app for keeping a list of courses. You can view, add, edit an
 
 Stage 1 is CRUD, 1b adds banners, 1c turns the course page into a workspace, and stage 2 adds sign-in: each user sees only their own courses. Stage 2 is written but its two-user walk in the browser has not been recorded yet. Test results are in `docs/Test_Matrix.md`.
 
+## Live site
+
+Not deployed yet.
+
+| | Address |
+| --- | --- |
+| Frontend | `https://<your-site>.runasp.net` |
+| API | `https://<your-site>.runasp.net/api` |
+| Date deployed | not yet |
+
 ## Sign in
 
 ### Demo sign-in
 
 Email: `nicolemargaretaurel@gmail.com`
-Password: `d3moUser!`
+Password: not stored here. Choose your own.
 
 The account is not created automatically. Register it once at `/register` on each new database. Use this password nowhere else.
 

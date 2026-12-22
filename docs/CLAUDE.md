@@ -188,9 +188,11 @@ Stage 2 decisions:
 * Angular: AuthService (signals), interceptor, auth guard, guest guard. Tokens in localStorage (documented trade-off).
 * Sign-in and register pages: split layout from section 10.3 of the prompt pack, no shell header on them.
 
-Deployment (step 31, plan in `docs/Deployment.md`): the database stays SQL Server. Chosen: option B, MonsterASP.NET Free (2026-12-22); one site serves Angular and the API. Host settings come from the host, never from the repo. The README holds a demo sign-in at the owner's request.
+Deployment (step 31, plan in `docs/Deployment.md`): the database stays SQL Server. Chosen: option B, MonsterASP.NET Free (2026-12-22); one site serves Angular and the API. Host settings come from the host, never from the repo. The README names the demo email only; no password is stored there.
 
-Step 31 code (2026-12-22): settings from the host, `/health` and `/health/ready`, `web.config` (105 MB), SPA fallback, live `environment.ts` placeholder, `backend/deploy/README.md`, `docs/deploy-tests.http`. Backend **not compiled, not run**.
+Live (step 32): not deployed yet. Frontend and API: `https://<your-site>.runasp.net`. Date: not yet. Mark `docs/Test_Matrix.md` section 10 Tested only when the owner says a row passed.
+
+Step 31 code (2026-12-22): settings from the host, `/health` and `/health/ready`, `web.config` (105 MB), SPA fallback, live `environment.ts` placeholder, `backend/deploy/README.md`, `docs/deploy-tests.http`. Backend since compiled on the owner's machine (locked-exe warnings only); not run there as far as reported. Frontend tests and build not reported.
 
 Secrets: none in the repo. Local SQL Express uses Windows auth. Never commit passwords.
   Design: see section 4b.

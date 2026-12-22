@@ -1,5 +1,5 @@
 // Live build. REPLACE the placeholder with your site's address (https, no trailing slash) before `npm run build`.
-const apiOrigin = 'https://REPLACE-WITH-YOUR-SITE.example';
+const apiOrigin = 'https://nm-coursecatalog.doasp.net';
 
 export const environment = {
   apiUrl: `${apiOrigin}/api/courses`,
