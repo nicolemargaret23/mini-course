@@ -190,6 +190,8 @@ Stage 2 decisions:
 
 Deployment (step 31, plan in `docs/Deployment.md`): the database stays SQL Server. Chosen: option B, MonsterASP.NET Free (2026-12-22); one site serves Angular and the API. Host settings come from the host, never from the repo. The README holds a demo sign-in at the owner's request.
 
+Step 31 code (2026-12-22): settings from the host, `/health` and `/health/ready`, `web.config` (105 MB), SPA fallback, live `environment.ts` placeholder, `backend/deploy/README.md`, `docs/deploy-tests.http`. Backend **not compiled, not run**.
+
 Secrets: none in the repo. Local SQL Express uses Windows auth. Never commit passwords.
   Design: see section 4b.
 

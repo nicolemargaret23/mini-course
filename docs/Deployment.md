@@ -1,6 +1,6 @@
 # Deployment
 
-Plan only (step 31). Nothing is deployed. Facts checked 2026-12-22; check them again on deploy day.
+Code is prepared (step 31); the backend changes are not compiled. Nothing is deployed. Steps are in `backend/deploy/README.md`. Facts checked 2026-12-22; check them again on deploy day.
 
 ## Options
 
@@ -67,13 +67,13 @@ B, MonsterASP.NET Free (chosen 2026-12-22): no card, free tier only.
 | -------------------------------------- | ------------------------------------------------ |
 | `ASPNETCORE_ENVIRONMENT`               | `Production`                                     |
 | `ConnectionStrings__DefaultConnection` | `<connection string from the host>`              |
-| `Cors__AllowedOrigin`                  | `https://<frontend-host>`                        |
+| `Cors__AllowedOrigins`                 | not needed for one same-origin site              |
 | `Uploads__Root`                        | `<persistent folder outside the deployed files>` |
 | `DataProtection__KeysPath`             | `<persistent folder, never served>`              |
 
 ## Smoke test
 
-To be filled in during the deploy step.
+Run `docs/deploy-tests.http` against the live site.
 
 ## Rollback
 

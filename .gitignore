@@ -507,3 +507,6 @@ docs/test-files/too-large.png
 docs/test-files/over-50mb.pdf
 
 backend/CourseCatalog.Api/uploads/avatars/*
+
+# Publish-time copy of the Angular build.
+backend/CourseCatalog.Api/wwwroot/

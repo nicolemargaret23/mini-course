@@ -77,7 +77,7 @@ Base URL: `https://localhost:7100`
 | `DELETE /api/courses/{id}/posts/{postId}` | 204 | 404 |
 | `GET` and `DELETE /api/courses/{id}/posts/{postId}/files/{fileId}` | 200 or 206 (file, Range supported), 204 | 404 |
 
-A course looks like `{ "id": 1, "title": "...", "description": "...", "bannerColor": "sage", "bannerImageUrl": "/uploads/banners/<guid>.png" }`. The title is trimmed, required, and 3 to 100 characters. The description is optional, up to 500 characters. `bannerColor` is null or one of `lilac`, `blush`, `sage`, `sand`, `sky`, `butter` (anything else is a 400); `bannerImageUrl` is null when there is no photo. Every route except `/api/auth` and a signed file link needs a bearer token (401 without it). Someone else's course is a 404. Errors come back as ProblemDetails. Only `http://localhost:4200` is allowed by CORS.
+A course looks like `{ "id": 1, "title": "...", "description": "...", "bannerColor": "sage", "bannerImageUrl": "/uploads/banners/<guid>.png" }`. The title is trimmed, required, and 3 to 100 characters. The description is optional, up to 500 characters. `bannerColor` is null or one of `lilac`, `blush`, `sage`, `sand`, `sky`, `butter` (anything else is a 400); `bannerImageUrl` is null when there is no photo. Every route except `/api/auth` and a signed file link needs a bearer token (401 without it). Someone else's course is a 404. Errors come back as ProblemDetails. CORS allows `http://localhost:4200` unless `Cors__AllowedOrigins` says otherwise.
 
 ## Banner photos and the uploads folder
 
@@ -104,6 +104,21 @@ Open a course and the page below the course card has two tabs, **Posts** and **F
 ### Try it with the sample files
 
 `docs/test-files/` holds tiny valid files (`sample.pdf`, `sample.mp4`, `sample.webm`, `sample.png`, `sample.docx`, `sample.txt`) and files that must be refused (`html-renamed.pdf`, `program-renamed.pdf`, `archive.zip`, `icon.svg`). In the app, make a topic, then a post, and choose `sample.pdf` and `sample.mp4`; then try `archive.zip` and `html-renamed.pdf` and read the messages. For the API, send requests 30 to 69 in `docs/api-tests.http`. Two files are too big to keep in git, so make them when you need them and delete them afterwards (the commands are at the top of the matching sections of `docs/api-tests.http`): `too-large.png` (2 MB plus 1 byte) and `over-50mb.pdf`. Keep your own test videos under 10 MB.
+
+## Configuration
+
+Set on the host as environment variables. Locally, the defaults apply.
+
+| Name | Default |
+| ---- | ------- |
+| `ConnectionStrings__DefaultConnection` | value in `appsettings.json` |
+| `Cors__AllowedOrigins` (comma-separated) | `http://localhost:4200` |
+| `Uploads__Root` | `<content root>/uploads` |
+| `DataProtection__KeysPath` | framework default |
+| `Hosting__ForwardedHeaders` | `false` |
+| `Hosting__HttpsRedirection` | `true` |
+
+Deploy steps: `backend/deploy/README.md`.
 
 ## Prerequisites
 

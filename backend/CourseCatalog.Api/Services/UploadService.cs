@@ -75,9 +75,11 @@ public sealed class UploadService
     private readonly string _root;
     private readonly ILogger<UploadService> _logger;
 
-    public UploadService(IWebHostEnvironment env, ILogger<UploadService> logger)
+    public UploadService(IWebHostEnvironment env, IConfiguration config, ILogger<UploadService> logger)
     {
-        _root = Path.Combine(env.ContentRootPath, "uploads");
+        // Uploads:Root moves the files outside the deployed folder; a relative value starts at the content root.
+        var root = config["Uploads:Root"];
+        _root = Path.GetFullPath(string.IsNullOrWhiteSpace(root) ? "uploads" : root, env.ContentRootPath);
         _logger = logger;
     }
 

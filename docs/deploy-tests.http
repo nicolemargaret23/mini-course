@@ -1,0 +1,58 @@
+@site = https://REPLACE-WITH-YOUR-SITE.example
+@token = REPLACE-WITH-AN-ACCESS-TOKEN
+@course = 1
+
+### Health: 200
+GET {{site}}/health
+
+### Ready: 200 (503 if the database is unreachable)
+GET {{site}}/health/ready
+
+### Swagger is off: 404
+GET {{site}}/swagger/index.html
+
+### Unknown API path: 404
+GET {{site}}/api/nope
+
+### SPA fallback: 200, index.html, Cache-Control no-cache
+GET {{site}}/courses/7
+
+### CORS, another origin: no Access-Control-Allow-Origin header
+GET {{site}}/health
+Origin: https://wrong.example
+
+### CORS, allowed origin: header present only if Cors__AllowedOrigins lists it
+GET {{site}}/health
+Origin: http://localhost:4200
+
+### 31 MB upload: 201. Create docs/test-files/31mb.pdf first: a real PDF header padded to 31 MB.
+POST {{site}}/api/courses/{{course}}/posts
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=b
+
+--b
+Content-Disposition: form-data; name="title"
+
+Large upload
+--b
+Content-Disposition: form-data; name="files"; filename="31mb.pdf"
+Content-Type: application/pdf
+
+< ./test-files/31mb.pdf
+--b--
+
+### Over 105 MB: 413 or a dropped connection. Create docs/test-files/106mb.pdf first.
+POST {{site}}/api/courses/{{course}}/posts
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=b
+
+--b
+Content-Disposition: form-data; name="files"; filename="106mb.pdf"
+Content-Type: application/pdf
+
+< ./test-files/106mb.pdf
+--b--
+
+### Signed link: copy the url, restart the site, open it within 5 minutes: 200
+POST {{site}}/api/courses/{{course}}/posts/1/files/1/link
+Authorization: Bearer {{token}}

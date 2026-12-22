@@ -1,6 +1,8 @@
 using CourseCatalog.Api.Data;
 using CourseCatalog.Api.Services;
 using Microsoft.AspNetCore.Authentication.BearerToken;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
@@ -12,10 +14,16 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 
+// Comma-separated list from Cors:AllowedOrigins. The live site is same-origin and needs no extra entry.
+var allowedOrigins = (builder.Configuration["Cors:AllowedOrigins"] ?? "http://localhost:4200")
+    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+    .Select(origin => origin.TrimEnd('/'))
+    .ToArray();
+
 const string AngularDevPolicy = "AngularDev";
 builder.Services.AddCors(options =>
     options.AddPolicy(AngularDevPolicy, policy => policy
-        .WithOrigins("http://localhost:4200")
+        .WithOrigins(allowedOrigins)
         .AllowAnyHeader()
         .AllowAnyMethod()));
 
@@ -28,7 +36,14 @@ builder.Services.AddAuthorization();
 builder.Services.AddIdentityApiEndpoints<IdentityUser>()
     .AddEntityFrameworkStores<AppDbContext>();
 
-builder.Services.AddDataProtection();
+// Sign-in tokens and file links are protected with these keys, so a host must keep them across redeploys.
+var dataProtection = builder.Services.AddDataProtection().SetApplicationName("CourseCatalog");
+var keysPath = builder.Configuration["DataProtection:KeysPath"];
+if (!string.IsNullOrWhiteSpace(keysPath))
+{
+    dataProtection.PersistKeysToFileSystem(
+        new DirectoryInfo(Path.GetFullPath(keysPath, builder.Environment.ContentRootPath)));
+}
 builder.Services.AddSingleton<UploadService>();
 builder.Services.AddSingleton<PostFileLinkService>();
 builder.Services.AddScoped<CourseAccessService>();
@@ -83,13 +98,39 @@ catch (Exception ex)
 }
 
 // Configure the HTTP request pipeline.
+if (app.Configuration.GetValue("Hosting:ForwardedHeaders", false))
+{
+    // Only for a host whose proxy is the sole way in: the headers are trusted from any address.
+    var forwarded = new ForwardedHeadersOptions
+    {
+        ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto,
+    };
+    forwarded.KnownIPNetworks.Clear();
+    forwarded.KnownProxies.Clear();
+    app.UseForwardedHeaders(forwarded);
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
     app.UseSwaggerUI(o => o.SwaggerEndpoint("/openapi/v1.json", "Course Catalog API v1"));
 }
 
-app.UseHttpsRedirection();
+if (app.Configuration.GetValue("Hosting:HttpsRedirection", true))
+{
+    app.UseHttpsRedirection();
+}
+
+// The Angular build, when it has been copied into wwwroot. index.html is never cached, so a redeploy is picked up.
+var spaFiles = new StaticFileOptions
+{
+    OnPrepareResponse = ctx =>
+    {
+        if (ctx.File.Name == "index.html") ctx.Context.Response.Headers.CacheControl = "no-cache";
+    },
+};
+app.UseDefaultFiles();
+app.UseStaticFiles(spaFiles);
 
 // Read-only static files for banner photos only: /uploads/banners/<guid>.<ext>.
 // No directory browsing, no unknown file types, and no sniffing. Other upload folders are not served.
@@ -107,6 +148,8 @@ app.UseStaticFiles(new StaticFileOptions
     OnPrepareResponse = ctx => ctx.Context.Response.Headers.XContentTypeOptions = "nosniff",
 });
 
+// Routing comes after the static files, so the fallbacks below never hide a file.
+app.UseRouting();
 app.UseCors(AngularDevPolicy);
 
 app.UseAuthentication();
@@ -125,5 +168,18 @@ app.UseAuthorization();
 
 app.MapGroup("/api/auth").MapIdentityApi<IdentityUser>();
 app.MapControllers();
+
+app.MapGet("/health", () => Results.Ok());
+app.MapGet("/health/ready", async (AppDbContext db, CancellationToken ct) =>
+    await db.Database.CanConnectAsync(ct)
+        ? Results.Ok()
+        : Results.StatusCode(StatusCodes.Status503ServiceUnavailable));
+
+// Unknown server paths stay 404. Every other path is an Angular route, such as /courses/7.
+foreach (var prefix in new[] { "/api", "/uploads", "/health", "/openapi", "/swagger" })
+{
+    app.MapFallback(prefix + "/{**rest}", () => Results.NotFound());
+}
+app.MapFallbackToFile("index.html", spaFiles);
 
 app.Run();
