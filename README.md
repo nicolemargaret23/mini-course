@@ -6,30 +6,25 @@ A full-stack course management app built with **ASP.NET Core Web API (.NET 10)**
 
 * **Live deployment:** [https://nm-coursecatalog.doasp.net](https://nm-coursecatalog.doasp.net) (Angular frontend and ASP.NET Core API served from one origin, HTTPS enabled; deployed 2026-12-22)
 * **GitHub repository:** [https://github.com/nicolemargaret23/mini-course](https://github.com/nicolemargaret23/mini-course)
-* **Tags to mark:** `stage-2-complete` (milestone tag) and optionally `submitted` (final hand-in)
 * **Submission docs:** [Engineering Reflection](docs/reflection.md) · [API & App Screenshots (00–47, 27.5, 36.5)](docs/api-test-screenshots.md) · [Submission Checklist](docs/Submission.md) · [Deployment Notes](docs/Deployment.md)
 
-> **Live demo account (redaction reminder):**
-> * **Email:** `nicolemargaretaurel@gmail.com`
+> **Live demo account:*** **Email:** [`nicolemargaretaurel@gmail.com`](mailto\:nicolemargaretaurel@gmail.com)
 > * **Password:** `d3moUser!`
->
-> **Important:** Redact this password or move it to private instructor notes before pushing this repository publicly. Register this account once at `/register` on any brand-new local database (accounts are not auto-seeded). Use this password nowhere else.
 
 ## Submission directory & file overview
 
-| Path | What it holds |
-| ---- | ------------- |
-| `backend/CourseCatalog.Api/` | ASP.NET Core Web API (.NET 10), controllers, services, EF Core `AppDbContext`, migrations, `web.config`, and ignored `uploads/` folders |
-| `backend/deploy/` | Deployment guide (`README.md`) and idempotent SQL migration script (`schema.sql`) |
-| `frontend/` | Angular standalone app (reactive forms, SCSS design tokens, auth guards/interceptor, workspace tabs, unit tests) |
-| `docs/reflection.md` | Engineering reflection essay covering the Course Catalog CRUD build, testing, key fixes, brief deployment note, and lessons learned |
-| `docs/api-test-screenshots.md` | Narrative guide walking through all 50 verification screenshots (`00`–`47`, `27.5`, `36.5`) |
-| `docs/screenshots/` | All 50 PNG screenshots proving UI, CRUD, validation, banners, workspace files, and cross-user security |
-| `docs/submission/` | Editable landscape `CourseCatalog_Aurel_Submission.docx`, exported `CourseCatalog_Aurel_Submission.pdf`, and `backup/` copy of the original PDF |
-| `docs/Submission.md` | Ordered pre-submission checklist |
-| `docs/make-submission.ps1` | PowerShell script that packages committed Git files into `..\CourseCatalog_<Name>_Submission.zip` with secret/leak warnings |
-| `docs/api-tests.http` | Reproducible REST Client test suite (`Setup 0a–0d`, Stage 1 `1–69`, Stage 2 `70–95`) |
-| `docs/deploy-tests.http` | Live smoke-test requests for the deployed site |
+| Path                           | What it holds                                                                                                                                   |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `backend/CourseCatalog.Api/`   | ASP.NET Core Web API (.NET 10), controllers, services, EF Core `AppDbContext`, migrations, `web.config`, and ignored `uploads/` folders         |
+| `backend/deploy/`              | Deployment guide (`README.md`) and idempotent SQL migration script (`schema.sql`)                                                               |
+| `frontend/`                    | Angular standalone app (reactive forms, SCSS design tokens, auth guards/interceptor, workspace tabs, unit tests)                                |
+| `docs/reflection.md`           | Engineering reflection (Issue, Cause, Fix, Lesson) covering three real problems, solutions, and takeaways                                       |
+| `docs/api-test-screenshots.md` | Narrative guide walking through all 50 verification screenshots (`00`–`47`, `27.5`, `36.5`)                                                     |
+| `docs/screenshots/`            | All 50 PNG screenshots proving UI, CRUD, validation, banners, workspace files, and cross-user security                                          |
+| `docs/submission/`             | Editable landscape `CourseCatalog_Aurel_Submission.docx`, exported `CourseCatalog_Aurel_Submission.pdf`, and `backup/` copy of the original PDF |
+| `docs/Submission.md`           | Ordered pre-submission checklist                                                                                                                |
+| `docs/make-submission.ps1`     | PowerShell script that packages committed Git files into `..\CourseCatalog_<Name>_Submission.zip` with secret/leak warnings                     |
+| `docs/api-tests.http`          | Reproducible REST Client test suite (`Setup 0a–0d`, Stage 1 `1–69`, Stage 2 `70–95`)                                                            |
 
 ## Run from zero
 
@@ -87,14 +82,14 @@ powershell -ExecutionPolicy Bypass -File docs\make-submission.ps1 -Name Aurel
 
 Set on the host as environment variables. Locally, the defaults apply.
 
-| Name | Default |
-| ---- | ------- |
-| `ConnectionStrings__DefaultConnection` | value in `appsettings.json` |
-| `Cors__AllowedOrigins` (comma-separated) | `http://localhost:4200` |
-| `Uploads__Root` | `<content root>/uploads` |
-| `DataProtection__KeysPath` | framework default |
-| `Hosting__ForwardedHeaders` | `false` |
-| `Hosting__HttpsRedirection` | `true` |
+| Name                                     | Default                     |
+| ---------------------------------------- | --------------------------- |
+| `ConnectionStrings__DefaultConnection`   | value in `appsettings.json` |
+| `Cors__AllowedOrigins` (comma-separated) | `http://localhost:4200`     |
+| `Uploads__Root`                          | `<content root>/uploads`    |
+| `DataProtection__KeysPath`               | framework default           |
+| `Hosting__ForwardedHeaders`              | `false`                     |
+| `Hosting__HttpsRedirection`              | `true`                      |
 
 Deploy steps: `backend/deploy/README.md`.
 
@@ -107,11 +102,11 @@ Deploy steps: `backend/deploy/README.md`.
 
 ## What's in it
 
-| Part                                                                     | Where                   | Status                             |
-| ------------------------------------------------------------------------ | ----------------------- | ---------------------------------- |
-| ASP.NET Core Web API (.NET 10, controllers, EF Core, SQL Server Express) | `backend/CourseCatalog.Api` | Sign-in, private courses, banner photos, topics, posts, files and links, profile |
-| Angular app (standalone components, reactive forms, SCSS)                | `frontend/`                  | Stage 1 screens done: list, search, sort, add, edit, delete, detail. Stage 1b banners: colour swatches and photo upload. Stage 1c workspace on the detail page: topics, posts with files and links, a Files and links tab |
-| Project plan, API contract, notes                                        | `docs/`                 |                                    |
+| Part                                                                     | Where                       | Status                                                                                                                                                                                                                    |
+| ------------------------------------------------------------------------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ASP.NET Core Web API (.NET 10, controllers, EF Core, SQL Server Express) | `backend/CourseCatalog.Api` | Sign-in, private courses, banner photos, topics, posts, files and links, profile                                                                                                                                          |
+| Angular app (standalone components, reactive forms, SCSS)                | `frontend/`                 | Stage 1 screens done: list, search, sort, add, edit, delete, detail. Stage 1b banners: colour swatches and photo upload. Stage 1c workspace on the detail page: topics, posts with files and links, a Files and links tab |
+| Project plan, API contract, notes                                        | `docs/`                     |                                                                                                                                                                                                                           |
 
 Stage 1 is CRUD, 1b adds banners, 1c turns the course page into a workspace, and stage 2 adds sign-in: each user sees only their own courses. Stage 2 is written but its two-user walk in the browser has not been recorded yet. Test results are in `docs/Test_Matrix.md`.
 
@@ -119,7 +114,7 @@ Stage 1 is CRUD, 1b adds banners, 1c turns the course page into a workspace, and
 
 ### Demo sign-in
 
-Email: `nicolemargaretaurel@gmail.com`  
+Email: [`nicolemargaretaurel@gmail.com`](mailto\:nicolemargaretaurel@gmail.com)
 Password: `d3moUser!` *(redact or move to private instructor notes before publishing this repo publicly)*
 
 The account is not created automatically. Register it once at `/register` on each new database. Use this password nowhere else.
@@ -150,24 +145,24 @@ A video, image or new tab cannot send the sign-in token, so the app first calls 
 
 Base URL: `https://localhost:7100`
 
-| Method and route           | Success                      | Errors   |
-| -------------------------- | ---------------------------- | -------- |
-| `POST /api/auth/register`, `/login`, `/refresh` | 200 | 400, 401 |
-| `GET`, `PUT /api/profile`, `PUT /api/profile/avatar`, `POST /api/profile/delete` | 200, 200, 200, 204 | 400, 401 |
-| `POST /api/courses/{id}/posts/{postId}/files/{fileId}/link` | 200, `{ url }` | 404 |
-| `GET /api/courses`         | 200, your courses            | 401      |
-| `GET /api/courses/{id}`    | 200                          | 404      |
-| `POST /api/courses`        | 201 with a `Location` header | 400      |
-| `PUT /api/courses/{id}`    | 204                          | 400, 404 |
-| `DELETE /api/courses/{id}` | 204                          | 404      |
-| `PUT /api/courses/{id}/banner` (multipart field `file`) | 200, the updated course | 400, 404 |
-| `DELETE /api/courses/{id}/banner` | 204                    | 404      |
-| `GET /api/courses/{id}/topics`, `POST` (`{ name }`), `PUT /{topicId}`, `DELETE /{topicId}` | 200 list with `postCount`, 201, 204, 204 | 400, 404 |
-| `GET /api/courses/{id}/posts` | 200, newest first, with files and links | 404 |
-| `POST /api/courses/{id}/posts` (multipart: `title`, `body`, `topicId`, `files`, `links` as JSON text) | 201 with a `Location` header | 400, 404, 413 |
-| `PUT /api/courses/{id}/posts/{postId}` (JSON `{ title, body, topicId, links }`) | 204 | 400, 404 |
-| `DELETE /api/courses/{id}/posts/{postId}` | 204 | 404 |
-| `GET` and `DELETE /api/courses/{id}/posts/{postId}/files/{fileId}` | 200 or 206 (file, Range supported), 204 | 404 |
+| Method and route                                                                                      | Success                                  | Errors        |
+| ----------------------------------------------------------------------------------------------------- | ---------------------------------------- | ------------- |
+| `POST /api/auth/register`, `/login`, `/refresh`                                                       | 200                                      | 400, 401      |
+| `GET`, `PUT /api/profile`, `PUT /api/profile/avatar`, `POST /api/profile/delete`                      | 200, 200, 200, 204                       | 400, 401      |
+| `POST /api/courses/{id}/posts/{postId}/files/{fileId}/link`                                           | 200, `{ url }`                           | 404           |
+| `GET /api/courses`                                                                                    | 200, your courses                        | 401           |
+| `GET /api/courses/{id}`                                                                               | 200                                      | 404           |
+| `POST /api/courses`                                                                                   | 201 with a `Location` header             | 400           |
+| `PUT /api/courses/{id}`                                                                               | 204                                      | 400, 404      |
+| `DELETE /api/courses/{id}`                                                                            | 204                                      | 404           |
+| `PUT /api/courses/{id}/banner` (multipart field `file`)                                               | 200, the updated course                  | 400, 404      |
+| `DELETE /api/courses/{id}/banner`                                                                     | 204                                      | 404           |
+| `GET /api/courses/{id}/topics`, `POST` (`{ name }`), `PUT /{topicId}`, `DELETE /{topicId}`            | 200 list with `postCount`, 201, 204, 204 | 400, 404      |
+| `GET /api/courses/{id}/posts`                                                                         | 200, newest first, with files and links  | 404           |
+| `POST /api/courses/{id}/posts` (multipart: `title`, `body`, `topicId`, `files`, `links` as JSON text) | 201 with a `Location` header             | 400, 404, 413 |
+| `PUT /api/courses/{id}/posts/{postId}` (JSON `{ title, body, topicId, links }`)                       | 204                                      | 400, 404      |
+| `DELETE /api/courses/{id}/posts/{postId}`                                                             | 204                                      | 404           |
+| `GET` and `DELETE /api/courses/{id}/posts/{postId}/files/{fileId}`                                    | 200 or 206 (file, Range supported), 204  | 404           |
 
 A course looks like `{ "id": 1, "title": "...", "description": "...", "bannerColor": "sage", "bannerImageUrl": "/uploads/banners/<guid>.png" }`. The title is trimmed, required, and 3 to 100 characters. The description is optional, up to 500 characters. `bannerColor` is null or one of `lilac`, `blush`, `sage`, `sand`, `sky`, `butter` (anything else is a 400); `bannerImageUrl` is null when there is no photo. Every route except `/api/auth` and a signed file link needs a bearer token (401 without it). Someone else's course is a 404. Errors come back as ProblemDetails. CORS allows `http://localhost:4200` unless `Cors__AllowedOrigins` says otherwise.
 
